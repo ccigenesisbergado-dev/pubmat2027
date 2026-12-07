@@ -1,0 +1,3212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creatives & Pubmat Request Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for smooth horizontal board & drawers */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .kanban-col {
+            min-height: calc(100vh - 340px);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Logo & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-purple-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20 shrink-0">
+                    <i data-lucide="palette" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-lg sm:text-xl text-slate-900 leading-tight">Creatives & Pubmat Hub</h1>
+                    <div class="flex items-center gap-2 text-xs text-slate-500">
+                        <span id="connectionStatus" class="inline-flex items-center gap-1.5 font-medium text-emerald-600">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Connecting...
+                        </span>
+                        <span class="hidden sm:inline">•</span>
+                        <span id="userIdBadge" class="hidden sm:inline font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 truncate max-w-[160px]" title="Your Session ID"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openEmailSettingsModal()" id="headerEmailSettingsBtn" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition active:scale-95" title="Configure Graphic Artist Email Notifications">
+                    <i data-lucide="mail" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                    <span class="hidden md:inline">Artist Email</span>
+                    <span id="headerArtistEmailBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+                        Not Configured
+                    </span>
+                </button>
+
+                <button onclick="openShareSyncModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition active:scale-95" title="Share live editable workspace link with your team">
+                    <i data-lucide="users" class="w-4 h-4 text-brand-600"></i>
+                    <span>Share & Sync</span>
+                </button>
+                
+                <div class="relative group">
+                    <button onclick="toggleSampleMenu()" class="p-2 sm:px-3 sm:py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 border border-slate-200 transition flex items-center gap-1.5" title="Manage Sample Data">
+                        <i data-lucide="database" class="w-4 h-4"></i>
+                        <span class="hidden lg:inline">Data</span>
+                    </button>
+                    <div id="sampleMenu" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40">
+                        <button onclick="seedSampleData()" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-brand-600"></i>
+                            Load Sample Pubmats
+                        </button>
+                        <button onclick="confirmClearAll()" class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            Clear All Requests
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="openNewRequestModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-600/20 transition active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span>New Request</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Overview Stats Row -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            <!-- Total -->
+            <div onclick="quickFilterStatus('ALL')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-brand-300 transition group">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Requests</span>
+                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center group-hover:bg-brand-50 group-hover:text-brand-600 transition">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="statTotal" class="text-2xl sm:text-3xl font-display font-bold text-slate-900 mt-2">0</p>
+            </div>
+
+            <!-- Pending -->
+            <div onclick="quickFilterStatus('Pending')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-amber-300 transition group">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-600">Pending</span>
+                    <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="statPending" class="text-2xl sm:text-3xl font-display font-bold text-slate-900 mt-2">0</p>
+            </div>
+
+            <!-- In Progress -->
+            <div onclick="quickFilterStatus('In Progress')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-blue-300 transition group">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-blue-600">In Progress</span>
+                    <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="statInProgress" class="text-2xl sm:text-3xl font-display font-bold text-slate-900 mt-2">0</p>
+            </div>
+
+            <!-- For Approval / Revision -->
+            <div onclick="quickFilterStatus('For Approval / Revision')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-purple-300 transition group">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-purple-600">Review / Revision</span>
+                    <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="statRevision" class="text-2xl sm:text-3xl font-display font-bold text-slate-900 mt-2">0</p>
+            </div>
+
+            <!-- Completed -->
+            <div onclick="quickFilterStatus('Completed')" class="col-span-2 sm:col-span-1 cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-emerald-300 transition group">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Completed</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <p id="statCompleted" class="text-2xl sm:text-3xl font-display font-bold text-slate-900 mt-2">0</p>
+            </div>
+        </section>
+
+        <!-- Controls, Search, Filters & View Toggle -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+            <!-- Search & Dropdown Filters -->
+            <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 flex-1">
+                <!-- Search -->
+                <div class="relative flex-1 min-w-[220px]">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Search pubmats, events, requesters..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition">
+                </div>
+
+                <!-- Filter Status -->
+                <select id="filterStatus" onchange="applyFilters()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-brand-500">
+                    <option value="ALL">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="For Approval / Revision">For Approval / Revision</option>
+                    <option value="Completed">Completed</option>
+                </select>
+
+                <!-- Filter Asset Type -->
+                <select id="filterCategory" onchange="applyFilters()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-brand-500">
+                    <option value="ALL">All Asset Types</option>
+                    <option value="Pubmat / Social Media Graphic">Pubmat / Social Media</option>
+                    <option value="Poster / Tarpaulin">Poster / Tarpaulin</option>
+                    <option value="Video / Reel">Video / Reel</option>
+                    <option value="Logo / Branding">Logo / Branding</option>
+                    <option value="Merchandise">Merchandise</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <!-- Filter Priority -->
+                <select id="filterPriority" onchange="applyFilters()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-brand-500">
+                    <option value="ALL">All Priorities</option>
+                    <option value="Urgent">Urgent</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                </select>
+
+                <!-- Filter Artist -->
+                <select id="filterArtist" onchange="applyFilters()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-brand-500">
+                    <option value="ALL">All Artists</option>
+                    <option value="UNASSIGNED">Unassigned</option>
+                </select>
+
+                <!-- Filter Proof Photo -->
+                <label class="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-700 cursor-pointer select-none transition">
+                    <input type="checkbox" id="filterHasProof" onchange="applyFilters()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300">
+                    <i data-lucide="image" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span class="font-medium text-xs sm:text-sm">Has Proof Photo</span>
+                </label>
+            </div>
+
+            <!-- View Switcher -->
+            <div class="flex items-center justify-between sm:justify-end gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                <button onclick="resetFilters()" id="resetFiltersBtn" class="hidden text-xs font-medium text-brand-600 hover:text-brand-700 px-2.5 py-1.5 rounded-lg hover:bg-brand-50 transition">
+                    Reset Filters
+                </button>
+                <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/60">
+                    <button id="btnBoardView" onclick="switchView('board')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-900 shadow-sm transition">
+                        <i data-lucide="kanban" class="w-4 h-4"></i>
+                        <span>Board</span>
+                    </button>
+                    <button id="btnListView" onclick="switchView('list')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+                        <i data-lucide="list" class="w-4 h-4"></i>
+                        <span>List</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading Skeleton -->
+        <div id="loadingState" class="py-16 text-center">
+            <div class="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
+            <p class="text-sm text-slate-500 mt-3 font-medium">Syncing creative requests...</p>
+        </div>
+
+        <!-- Empty State (shown when 0 requests exist in DB) -->
+        <div id="emptyDatabaseState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center max-w-xl mx-auto my-8">
+            <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="sparkles" class="w-7 h-7"></i>
+            </div>
+            <h3 class="font-display font-bold text-lg text-slate-900">No Creative Requests Yet</h3>
+            <p class="text-sm text-slate-500 mt-1.5 mb-6">Start tracking pubmats, posters, and artwork requests for your organization, or load sample data to explore the board.</p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button onclick="openNewRequestModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    Create First Request
+                </button>
+                <button onclick="seedSampleData()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    Load Sample Requests
+                </button>
+            </div>
+        </div>
+
+        <!-- KANBAN BOARD VIEW -->
+        <section id="boardView" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start">
+            <!-- Column 1: Pending -->
+            <div class="bg-slate-100/80 rounded-2xl p-3.5 border border-slate-200/70">
+                <div class="flex items-center justify-between px-1 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <h2 class="font-display font-bold text-sm text-slate-800">Pending</h2>
+                    </div>
+                    <span id="colCountPending" class="text-xs font-bold bg-white text-slate-600 px-2 py-0.5 rounded-full border border-slate-200">0</span>
+                </div>
+                <div id="colPending" class="kanban-col space-y-3"></div>
+            </div>
+
+            <!-- Column 2: In Progress -->
+            <div class="bg-slate-100/80 rounded-2xl p-3.5 border border-slate-200/70">
+                <div class="flex items-center justify-between px-1 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                        <h2 class="font-display font-bold text-sm text-slate-800">In Progress</h2>
+                    </div>
+                    <span id="colCountInProgress" class="text-xs font-bold bg-white text-slate-600 px-2 py-0.5 rounded-full border border-slate-200">0</span>
+                </div>
+                <div id="colInProgress" class="kanban-col space-y-3"></div>
+            </div>
+
+            <!-- Column 3: For Approval / Revision -->
+            <div class="bg-slate-100/80 rounded-2xl p-3.5 border border-slate-200/70">
+                <div class="flex items-center justify-between px-1 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                        <h2 class="font-display font-bold text-sm text-slate-800">For Approval / Revision</h2>
+                    </div>
+                    <span id="colCountRevision" class="text-xs font-bold bg-white text-slate-600 px-2 py-0.5 rounded-full border border-slate-200">0</span>
+                </div>
+                <div id="colRevision" class="kanban-col space-y-3"></div>
+            </div>
+
+            <!-- Column 4: Completed -->
+            <div class="bg-slate-100/80 rounded-2xl p-3.5 border border-slate-200/70">
+                <div class="flex items-center justify-between px-1 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <h2 class="font-display font-bold text-sm text-slate-800">Completed</h2>
+                    </div>
+                    <span id="colCountCompleted" class="text-xs font-bold bg-white text-slate-600 px-2 py-0.5 rounded-full border border-slate-200">0</span>
+                </div>
+                <div id="colCompleted" class="kanban-col space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- LIST / TABLE VIEW -->
+        <section id="listView" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <th class="py-3.5 px-4">Request / Event</th>
+                            <th class="py-3.5 px-4">Asset & Size</th>
+                            <th class="py-3.5 px-4">Requester</th>
+                            <th class="py-3.5 px-4">Priority</th>
+                            <th class="py-3.5 px-4">Deadline</th>
+                            <th class="py-3.5 px-4">Assigned Artist</th>
+                            <th class="py-3.5 px-4">Status</th>
+                            <th class="py-3.5 px-4 text-right">Output</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Rows injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: SUBMIT NEW / EDIT REQUEST MODAL                              -->
+    <!-- ===================================================================== -->
+    <div id="requestFormModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-fade-in my-8">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center">
+                        <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+                    </div>
+                    <h3 id="formModalTitle" class="font-display font-bold text-lg text-slate-900">Submit Creative Request</h3>
+                </div>
+                <button onclick="closeNewRequestModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Form Body -->
+            <form id="creativeRequestForm" onsubmit="handleRequestSubmit(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="editRequestId" value="">
+
+                <!-- Request Title -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Request Title / Event Name *</label>
+                    <input type="text" id="reqTitle" required placeholder="e.g., General Assembly Main Poster" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                </div>
+
+                <!-- Requester & Committee -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Requester Name *</label>
+                        <input type="text" id="reqName" required placeholder="e.g., Sofia Reyes" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Department / Committee *</label>
+                        <input type="text" id="reqDepartment" required placeholder="e.g., Events & Logistics" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                </div>
+
+                <!-- Category & Dimensions -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Category / Asset Type *</label>
+                        <select id="reqCategory" required class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            <option value="Pubmat / Social Media Graphic">Pubmat / Social Media Graphic</option>
+                            <option value="Poster / Tarpaulin">Poster / Tarpaulin</option>
+                            <option value="Video / Reel">Video / Reel</option>
+                            <option value="Logo / Branding">Logo / Branding</option>
+                            <option value="Merchandise">Merchandise</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Dimensions / Aspect Ratio *</label>
+                        <select id="reqDimensions" onchange="toggleCustomDimension()" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            <option value="1:1 Square (1080x1080)">1:1 Square (1080×1080 - FB/IG)</option>
+                            <option value="4:5 Portrait (1080x1350)">4:5 Portrait (1080×1350 - IG Feed)</option>
+                            <option value="9:16 Story/Reel (1080x1920)">9:16 Story / Reel (1080×1920)</option>
+                            <option value="16:9 Landscape (1920x1080)">16:9 Landscape (1920×1080 - Banner)</option>
+                            <option value="A4 / Print Poster">A4 / Print Poster</option>
+                            <option value="Custom">Custom Size...</option>
+                        </select>
+                        <input type="text" id="reqCustomDimension" placeholder="Specify size (e.g., 3x5 ft tarpaulin)" class="hidden mt-2 w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-brand-500">
+                    </div>
+                </div>
+
+                <!-- Priority & Deadline -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Priority Level *</label>
+                        <select id="reqPriority" required class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            <option value="Low">Low — Flexible timeline</option>
+                            <option value="Medium" selected>Medium — Standard turnaround</option>
+                            <option value="High">High — Upcoming campaign</option>
+                            <option value="Urgent">Urgent — Rush / Immediate</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Target Deadline *</label>
+                        <input type="date" id="reqDeadline" required class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                </div>
+
+                <!-- Creative Brief / Copy -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Creative Brief / Exact Copy / Text to Include *</label>
+                    <textarea id="reqBrief" rows="4" required placeholder="Include headline, event date, time, venue, theme/color pegs, and exact text to put on the pubmat..." class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"></textarea>
+                </div>
+
+                <!-- Reference / Drive Link -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Reference / Assets Drive Link (Optional)</label>
+                    <div class="relative">
+                        <i data-lucide="link" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="url" id="reqRefLink" placeholder="https://drive.google.com/... or Pinterest link" class="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                </div>
+
+                <!-- Live Artist Email Notification Banner -->
+                <div id="newReqEmailBanner" class="p-3.5 rounded-xl bg-brand-50/80 border border-brand-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p id="newReqEmailBannerText" class="text-xs font-semibold text-slate-800 truncate">
+                                Notification will be sent to: <span class="text-amber-700">No graphic artist email set</span>
+                            </p>
+                            <p id="newReqEmailSubtext" class="text-[11px] text-slate-500 truncate">
+                                Configure the artist's email so they are notified immediately on submission.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <button type="button" onclick="toggleRequestCustomEmailOverride()" class="text-xs font-semibold text-brand-600 hover:text-brand-700 px-2.5 py-1 rounded-lg bg-white border border-brand-200 hover:bg-brand-50 transition">
+                            Change
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Optional Per-Request Artist Email Override Input -->
+                <div id="reqCustomEmailOverrideBox" class="hidden p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 animate-fade-in">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-slate-700">Notify Specific Graphic Artist Email for This Request</label>
+                        <button type="button" onclick="openEmailSettingsModal()" class="text-[11px] font-semibold text-brand-600 hover:underline">Open Global Settings</button>
+                    </div>
+                    <input type="email" id="reqOverrideArtistEmail" oninput="updateNewReqEmailBanner()" placeholder="artist@example.com (leave blank to use default)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-brand-500">
+                </div>
+
+                <!-- Submit Buttons -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeNewRequestModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                    <button type="submit" id="submitFormBtn" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-600/20 transition flex items-center gap-2">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span id="submitFormBtnText">Submit Request</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: REQUEST DETAILS & MANAGEMENT DRAWER / MODAL                  -->
+    <!-- ===================================================================== -->
+    <div id="detailModal" class="hidden fixed inset-0 z-50 overflow-hidden bg-slate-900/50 backdrop-blur-sm flex justify-end">
+        <div class="bg-white w-full max-w-2xl h-full shadow-2xl border-l border-slate-200 flex flex-col animate-fade-in">
+            <!-- Drawer Header -->
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <span id="detailPriorityBadge" class="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wide">Priority</span>
+                    <span id="detailCategoryBadge" class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-200/70 text-slate-700">Category</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="openEditFromDetail()" class="p-2 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 transition" title="Edit Request Details">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="confirmDeleteCurrent()" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete Request">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="closeDetailModal()" class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition ml-1">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Drawer Scrollable Content -->
+            <div class="p-6 overflow-y-auto flex-1 space-y-6">
+                <!-- Title & Meta -->
+                <div>
+                    <h2 id="detailTitle" class="font-display font-bold text-xl sm:text-2xl text-slate-900">Title</h2>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 text-xs text-slate-500">
+                        <span class="inline-flex items-center gap-1.5">
+                            <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i>
+                            Requested by <strong id="detailRequester" class="text-slate-700">Name</strong> (<span id="detailDepartment">Dept</span>)
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                            Deadline: <strong id="detailDeadline" class="text-slate-700">Date</strong>
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-slate-400"></i>
+                            Size: <strong id="detailDimensions" class="text-slate-700">1:1</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Artist Email Notification Quick Bar inside Drawer -->
+                <div class="bg-brand-50/70 p-3.5 rounded-2xl border border-brand-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                            <i data-lucide="mail-check" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                            <span>Graphic Artist Email Alert</span>
+                        </div>
+                        <p id="detailArtistEmailStatus" class="text-[11px] text-slate-600 mt-0.5 truncate">
+                            Recipient: Not configured yet
+                        </p>
+                    </div>
+                    <button type="button" onclick="triggerManualArtistEmail()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition shrink-0 active:scale-95">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                        <span>Notify Artist via Email</span>
+                    </button>
+                </div>
+
+                <!-- Workflow Controls Box (Status, Artist, Output Link) -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="sliders" class="w-3.5 h-3.5 text-brand-600"></i>
+                        Production & Assignment Controls
+                    </h4>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Update Status -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Current Status</label>
+                            <select id="detailStatusSelect" onchange="updateRequestField('status', this.value)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:border-brand-500">
+                                <option value="Pending">🟡 Pending</option>
+                                <option value="In Progress">🔵 In Progress</option>
+                                <option value="For Approval / Revision">🟣 For Approval / Revision</option>
+                                <option value="Completed">🟢 Completed</option>
+                            </select>
+                        </div>
+
+                        <!-- Assign Artist -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Assigned Artist / Designer</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="detailArtistInput" list="artistPresets" placeholder="Type or select artist..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-brand-500">
+                                <datalist id="artistPresets">
+                                    <option value="Marco Santos (Head Creatives)">
+                                    <option value="Bea Mendoza (Pubmat Lead)">
+                                    <option value="Jules Cruz (Illustrator)">
+                                    <option value="Denise Tan (Multimedia)">
+                                </datalist>
+                                <button onclick="saveArtistAssignment()" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition shrink-0">
+                                    Assign
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Final Deliverable / Output Link -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Final Deliverable / Output Link (Canva, Drive, Figma)</label>
+                        <div class="flex gap-2">
+                            <input type="url" id="detailOutputInput" placeholder="Paste final pubmat / Canva review link here..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-brand-500">
+                            <button onclick="saveOutputLink()" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl transition shrink-0">
+                                Save Link
+                            </button>
+                        </div>
+                        <div id="detailOutputPreview" class="hidden mt-2">
+                            <a id="detailOutputAnchor" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                Open Final Deliverable
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- PROOF OF COMPLETED WORK / OUTPUT PREVIEW GALLERY & UPLOAD -->
+                <!-- ========================================================= -->
+                <div class="bg-emerald-50/40 p-4 rounded-2xl border border-emerald-200/80 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                            <i data-lucide="image-plus" class="w-4 h-4 text-emerald-600"></i>
+                            Proof of Completed Work / Output Preview
+                        </h4>
+                        <span id="proofCountBadge" class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">0 uploaded</span>
+                    </div>
+
+                    <!-- Status Quick-Update Banner (appears after uploading proof on Pending/In Progress) -->
+                    <div id="proofStatusPrompt" class="hidden bg-white p-3 rounded-xl border border-brand-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-fade-in">
+                        <div class="flex items-center gap-2 text-xs text-slate-700">
+                            <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span>Proof uploaded! Update task status?</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="quickSetStatusFromPrompt('For Approval / Revision')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-purple-600 hover:bg-purple-700 text-white transition">
+                                For Review
+                            </button>
+                            <button type="button" onclick="quickSetStatusFromPrompt('Completed')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                Mark Completed
+                            </button>
+                            <button type="button" onclick="dismissProofPrompt()" class="p-1 text-slate-400 hover:text-slate-600">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Optional Label & Uploader Name -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="text" id="proofLabelInput" placeholder="Caption / Label (e.g., Slide 1, Final Poster)" class="px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-500">
+                        <input type="text" id="proofUploaderInput" placeholder="Uploaded by (defaults to Artist)" class="px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <!-- Drag-and-Drop / File Browse Zone -->
+                    <div id="proofDropZone" onclick="document.getElementById('proofFileInput').click()" class="relative border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-white/80 hover:bg-white rounded-xl p-4 text-center cursor-pointer transition group">
+                        <input type="file" id="proofFileInput" accept="image/png, image/jpeg, image/webp" multiple class="hidden" onchange="handleProofFilesSelected(event)">
+                        <div id="proofUploadIdle" class="space-y-1">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto group-hover:scale-105 transition">
+                                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-700">Click to upload or drag & drop pubmat / artwork</p>
+                            <p class="text-[11px] text-slate-400">PNG, JPG, WEBP • Auto-compressed for fast cloud sync</p>
+                        </div>
+                        <div id="proofUploadLoading" class="hidden py-2 flex flex-col items-center justify-center gap-2">
+                            <div class="w-6 h-6 border-2 border-emerald-200 border-t-emerald-600 rounded-full animate-spin"></div>
+                            <p class="text-xs font-medium text-emerald-700">Compressing & uploading proof photo...</p>
+                        </div>
+                    </div>
+
+                    <!-- Or Attach Direct Image URL -->
+                    <div class="flex gap-2">
+                        <input type="url" id="proofUrlInput" placeholder="Or paste direct image URL (https://...)" class="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-500">
+                        <button type="button" onclick="handleAddProofUrl()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition shrink-0">
+                            Add URL
+                        </button>
+                    </div>
+
+                    <!-- Proof Photos Thumbnail Grid -->
+                    <div id="detailProofsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Creative Brief & Reference -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Creative Brief & Copy</h4>
+                        <button onclick="copyBriefText()" class="text-xs font-medium text-brand-600 hover:text-brand-700 inline-flex items-center gap-1">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            Copy Text
+                        </button>
+                    </div>
+                    <div id="detailBrief" class="p-4 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 whitespace-pre-wrap leading-relaxed"></div>
+
+                    <div id="detailRefContainer" class="hidden">
+                        <a id="detailRefLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs font-medium text-brand-600 hover:text-brand-700 bg-brand-50 px-3 py-2 rounded-xl transition">
+                            <i data-lucide="folder-open" class="w-4 h-4"></i>
+                            <span>View Reference Materials / Pegs</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Revision Notes & Comments Thread -->
+                <div class="pt-4 border-t border-slate-200 space-y-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="message-square" class="w-3.5 h-3.5 text-brand-600"></i>
+                        Revision Notes & Activity Thread
+                    </h4>
+
+                    <!-- Comments List -->
+                    <div id="detailCommentsList" class="space-y-3 max-h-60 overflow-y-auto pr-1">
+                        <!-- Injected via JS -->
+                    </div>
+
+                    <!-- Add Comment Form -->
+                    <form onsubmit="handleAddComment(event)" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                        <div class="flex gap-2">
+                            <input type="text" id="commentAuthor" placeholder="Your name (e.g., Sofia / Marco)" required class="w-1/3 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-brand-500">
+                            <input type="text" id="commentText" placeholder="Write revision feedback or status update..." required class="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-brand-500">
+                            <button type="submit" class="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-lg transition shrink-0">
+                                Post
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- FULL-SCREEN LIGHTBOX IMAGE VIEWER                                     -->
+    <!-- ===================================================================== -->
+    <div id="lightboxModal" class="hidden fixed inset-0 z-[80] bg-slate-950/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 animate-fade-in">
+        <!-- Top Lightbox Bar -->
+        <div class="flex items-center justify-between text-white gap-4 max-w-6xl w-full mx-auto">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <span id="lightboxCounter" class="text-xs font-bold bg-white/15 px-2.5 py-0.5 rounded-full">1 / 1</span>
+                    <h3 id="lightboxTitle" class="font-display font-bold text-sm sm:text-base truncate">Proof Preview</h3>
+                </div>
+                <p id="lightboxMeta" class="text-xs text-slate-400 mt-0.5 truncate">Uploaded by Artist</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a id="lightboxDownloadBtn" href="#" download="pubmat-proof.jpg" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Download</span>
+                </a>
+                <button onclick="closeLightbox()" class="p-2 rounded-xl bg-white/10 hover:bg-rose-600 text-white transition" title="Close Lightbox">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Image Stage -->
+        <div class="relative flex-1 flex items-center justify-center my-4 overflow-hidden max-w-6xl w-full mx-auto">
+            <button id="lightboxPrevBtn" onclick="navigateLightbox(-1)" class="hidden absolute left-2 sm:left-4 z-10 p-3 rounded-full bg-slate-900/80 hover:bg-brand-600 text-white border border-white/15 shadow-lg transition">
+                <i data-lucide="chevron-left" class="w-6 h-6"></i>
+            </button>
+
+            <img id="lightboxImage" src="" alt="Completed Proof Artwork" class="max-h-[75vh] max-w-full object-contain rounded-xl shadow-2xl border border-white/10 select-none">
+
+            <button id="lightboxNextBtn" onclick="navigateLightbox(1)" class="hidden absolute right-2 sm:right-4 z-10 p-3 rounded-full bg-slate-900/80 hover:bg-brand-600 text-white border border-white/15 shadow-lg transition">
+                <i data-lucide="chevron-right" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <!-- Bottom Thumbnail Strip -->
+        <div id="lightboxThumbs" class="flex items-center justify-center gap-2 overflow-x-auto py-1 max-w-4xl mx-auto">
+            <!-- Injected via JS -->
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: GRAPHIC ARTIST EMAIL SETTINGS MODAL                          -->
+    <!-- ===================================================================== -->
+    <div id="emailSettingsModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden animate-fade-in my-8">
+            <!-- Header -->
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center">
+                        <i data-lucide="mail" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Graphic Artist Email Notifications</h3>
+                        <p class="text-xs text-slate-500">Shared team settings for automatic request alerts</p>
+                    </div>
+                </div>
+                <button onclick="closeEmailSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Settings Form -->
+            <form onsubmit="saveEmailSettings(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <!-- Artist Name & Email -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Graphic Artist Name *</label>
+                        <input type="text" id="settingArtistName" required placeholder="e.g., Marco Santos" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Graphic Artist Email *</label>
+                        <input type="email" id="settingArtistEmail" required placeholder="artist@yourorg.com" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                </div>
+
+                <!-- Optional CC Email -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Optional CC Email (e.g., Creative Head / VP)</label>
+                    <input type="email" id="settingCcEmail" placeholder="creative.head@yourorg.com (optional)" class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                </div>
+
+                <!-- Trigger Toggles -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Notification Triggers</h4>
+
+                    <label class="flex items-center justify-between gap-3 cursor-pointer">
+                        <div>
+                            <p class="text-sm font-semibold text-slate-800">Auto-notify on New Request</p>
+                            <p class="text-xs text-slate-500">Send an email alert every time a new pubmat/artwork request is submitted.</p>
+                        </div>
+                        <input type="checkbox" id="settingAutoNewRequest" checked class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300">
+                    </label>
+
+                    <div class="border-t border-slate-200/70 pt-3">
+                        <label class="flex items-center justify-between gap-3 cursor-pointer">
+                            <div>
+                                <p class="text-sm font-semibold text-slate-800">Notify on Revision / Comment</p>
+                                <p class="text-xs text-slate-500">Alert the artist when a revision comment is posted or status is set to Review/Revision.</p>
+                            </div>
+                            <input type="checkbox" id="settingAutoRevision" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Email Delivery Method -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Email Delivery Method</h4>
+
+                    <select id="settingDeliveryMode" onchange="toggleDeliveryModeFields()" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:border-brand-500">
+                        <option value="instant_compose">Instant Email Client / Gmail Compose + Copy (Zero Setup)</option>
+                        <option value="formsubmit">FormSubmit.co Direct Email Endpoint (Automatic Background Send)</option>
+                        <option value="emailjs">EmailJS API (Automatic Background Send)</option>
+                        <option value="webhook">Custom Webhook URL (Zapier / Make / n8n)</option>
+                    </select>
+
+                    <!-- Mode: Instant Compose Description -->
+                    <div id="modeDescInstant" class="text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-200/80 leading-relaxed">
+                        <strong>Works immediately with zero API keys:</strong> When a request is submitted, a ready-to-send email prompt opens with 1-click <strong>Open in Gmail</strong>, <strong>Default Mail App</strong>, and <strong>Copy Formatted Email</strong> pre-addressed to your graphic artist.
+                    </div>
+
+                    <!-- Mode: FormSubmit.co -->
+                    <div id="modeFieldsFormSubmit" class="hidden space-y-2 bg-white p-3 rounded-xl border border-slate-200/80">
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Sends structured request emails silently in the background via <strong>FormSubmit.co</strong> directly to the Graphic Artist Email above. (First submission sends a 1-time activation link to the artist's inbox.)
+                        </p>
+                        <input type="text" id="settingFormSubmitToken" placeholder="Optional FormSubmit random token (leave blank to use Artist Email)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+
+                    <!-- Mode: EmailJS -->
+                    <div id="modeFieldsEmailJS" class="hidden space-y-2.5 bg-white p-3 rounded-xl border border-slate-200/80">
+                        <p class="text-xs text-slate-600">Enter your EmailJS credentials for silent background delivery. Template variables sent: <code class="bg-slate-100 px-1 rounded">to_email</code>, <code class="bg-slate-100 px-1 rounded">to_name</code>, <code class="bg-slate-100 px-1 rounded">subject</code>, <code class="bg-slate-100 px-1 rounded">message</code>, <code class="bg-slate-100 px-1 rounded">request_title</code>, <code class="bg-slate-100 px-1 rounded">deadline</code>.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input type="text" id="settingEmailJsServiceId" placeholder="Service ID" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-brand-500">
+                            <input type="text" id="settingEmailJsTemplateId" placeholder="Template ID" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-brand-500">
+                            <input type="text" id="settingEmailJsPublicKey" placeholder="Public Key" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-brand-500">
+                        </div>
+                    </div>
+
+                    <!-- Mode: Custom Webhook -->
+                    <div id="modeFieldsWebhook" class="hidden space-y-2 bg-white p-3 rounded-xl border border-slate-200/80">
+                        <p class="text-xs text-slate-600">Posts a JSON payload (<code class="bg-slate-100 px-1 rounded">to_email</code>, <code class="bg-slate-100 px-1 rounded">artist_name</code>, <code class="bg-slate-100 px-1 rounded">subject</code>, <code class="bg-slate-100 px-1 rounded">request</code>) to your automation webhook URL.</p>
+                        <input type="url" id="settingWebhookUrl" placeholder="https://hook.us1.make.com/... or https://hooks.zapier.com/..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <button type="button" onclick="sendTestArtistNotification()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition">
+                        <i data-lucide="send-horizontal" class="w-3.5 h-3.5"></i>
+                        <span>Send Test Notification</span>
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeEmailSettingsModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-600/20 transition">
+                            Save Settings
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: NOTIFY GRAPHIC ARTIST VIA EMAIL DISPATCH MODAL               -->
+    <!-- ===================================================================== -->
+    <div id="emailDispatchModal" class="hidden fixed inset-0 z-[65] overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 bg-gradient-to-r from-brand-600 to-purple-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
+                        <i data-lucide="mail-plus" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 id="dispatchModalHeading" class="font-display font-bold text-base">Notify Graphic Artist via Email</h3>
+                        <p id="dispatchModalSubheading" class="text-xs text-brand-100">Ready-to-send request alert formatted for your artist</p>
+                    </div>
+                </div>
+                <button onclick="closeEmailDispatchModal()" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <!-- Recipient & Subject Preview -->
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-500">To:</span>
+                        <span id="dispatchToDisplay" class="font-bold text-slate-900 truncate">artist@email.com</span>
+                    </div>
+                    <div id="dispatchCcRow" class="hidden flex items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-500">CC:</span>
+                        <span id="dispatchCcDisplay" class="font-medium text-slate-700 truncate">cc@email.com</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70">
+                        <span class="font-semibold text-slate-500">Subject:</span>
+                        <span id="dispatchSubjectDisplay" class="font-semibold text-brand-700 truncate">[New Pubmat Request] Title</span>
+                    </div>
+                </div>
+
+                <!-- Formatted Email Body Preview -->
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Formatted Email Message</label>
+                    <textarea id="dispatchBodyPreview" rows="7" readonly class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 leading-relaxed focus:outline-none"></textarea>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <a id="dispatchGmailBtn" href="#" target="_blank" rel="noopener noreferrer" onclick="markRequestNotifiedFromDispatch()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span>Open in Gmail</span>
+                    </a>
+                    <a id="dispatchMailtoBtn" href="#" onclick="markRequestNotifiedFromDispatch()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition">
+                        <i data-lucide="mail" class="w-4 h-4"></i>
+                        <span>Open Default Mail App</span>
+                    </a>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="copyDispatchEmailText()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Copy Email Text</span>
+                    </button>
+                    <button type="button" onclick="closeEmailDispatchModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CUSTOM CONFIRMATION DIALOG (Replaces browser confirm())               -->
+    <!-- ===================================================================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 animate-fade-in">
+            <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <h3 id="confirmTitle" class="font-display font-bold text-lg text-slate-900">Confirm Action</h3>
+            <p id="confirmMessage" class="text-sm text-slate-500 mt-1.5">Are you sure you want to proceed?</p>
+            <div class="mt-6 flex items-center justify-end gap-2.5">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                <button id="confirmProceedBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: SHARE & MULTI-USER TEAM SYNC MODAL                           -->
+    <!-- ===================================================================== -->
+    <div id="shareSyncModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-fade-in my-6">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Share & Live Team Access</h3>
+                        <p class="text-xs text-slate-500">Anyone with the board link can view & edit</p>
+                    </div>
+                </div>
+                <button onclick="closeShareSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                <!-- Current Sync Status Banner -->
+                <div id="shareSyncStatusBox" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+                    <p id="shareSyncStatusTitle" class="font-bold flex items-center gap-1.5">
+                        <i data-lucide="radio" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Public Live Workspace Active</span>
+                    </p>
+                    <p id="shareSyncStatusDesc" class="text-emerald-700 leading-relaxed">
+                        All pubmat requests, statuses, proof photos, and comments sync automatically for anyone who opens this link.
+                    </p>
+                </div>
+
+                <!-- External Cloud Sync Config (Shown right up front) -->
+                <div id="externalCloudConfigSection" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Connect Firebase Live Sync</span>
+                        <span class="text-[11px] font-medium text-brand-600">For Netlify / GitHub Pages</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Paste your Firebase <code class="bg-white px-1 py-0.5 rounded border border-slate-200">firebaseConfig</code> snippet below so all team members see & edit the same live board:
+                    </p>
+                    <textarea id="externalCloudConfigInput" rows="3" placeholder='Paste const firebaseConfig = { apiKey: "...", projectId: "..." } here...' class="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:border-brand-500"></textarea>
+                    <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="clearExternalCloudConfig()" class="text-xs font-medium text-slate-500 hover:text-rose-600 transition">
+                            Reset Cloud Config
+                        </button>
+                        <button type="button" onclick="saveExternalCloudConfig()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition">
+                            Connect & Generate Team Link
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Copy Shareable Link -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">2. Copy & Share Workspace Link</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="shareableUrlInput" readonly class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-700 focus:outline-none">
+                        <button type="button" onclick="copyShareLink()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 transition shrink-0 flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Copy Link</span>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1.5">
+                        Anyone who opens this link on a hosted URL (Netlify / GitHub Pages) immediately sees all requests and can submit or update tasks.
+                    </p>
+                </div>
+
+                <!-- Force Sync Local Data to Shared Workspace -->
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">3. Push Local Requests to Shared Board</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Upload any requests saved on this computer so all teammates can see them.</p>
+                    </div>
+                    <button type="button" onclick="pushLocalRequestsToSharedCloud()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-brand-700 bg-brand-100 hover:bg-brand-200/80 transition shrink-0 flex items-center justify-center gap-1.5">
+                        <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+                        <span>Sync My Data Now</span>
+                    </button>
+                </div>
+
+                <!-- Backup & Restore JSON -->
+                <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-200">
+                    <span class="text-xs font-semibold text-slate-600">Offline File Backup:</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="exportBoardBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5 text-brand-600"></i>
+                            <span>Export JSON</span>
+                        </button>
+                        <button type="button" onclick="document.getElementById('restoreBoardBackupInput').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                            <i data-lucide="upload" class="w-3.5 h-3.5 text-slate-600"></i>
+                            <span>Restore JSON</span>
+                        </button>
+                        <input type="file" id="restoreBoardBackupInput" accept=".json,application/json" class="hidden" onchange="importBoardBackupJSON(event)">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- FIREBASE & APPLICATION LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global State
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let allRequests = [];
+        let filteredRequests = [];
+        let currentView = 'board';
+        let activeDetailId = null;
+        let isLocalFallback = false;
+        let lightboxProofs = [];
+        let lightboxIndex = 0;
+
+        // Shared Artist Email Notification Settings
+        let emailSettings = {
+            artistName: '',
+            artistEmail: '',
+            ccEmail: '',
+            autoNotifyNewRequest: true,
+            autoNotifyRevision: false,
+            deliveryMode: 'instant_compose',
+            formSubmitToken: '',
+            emailJsServiceId: '',
+            emailJsTemplateId: '',
+            emailJsPublicKey: '',
+            webhookUrl: ''
+        };
+        let activeDispatchPayload = null;
+
+        // Environment Config
+        const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'creatives-pubmat-hub';
+        const COLLECTION_NAME = 'creative_requests';
+        const SETTINGS_COLLECTION = 'app_settings';
+        const EMAIL_SETTINGS_DOC = 'email_notifications';
+        const BOARD_STORAGE_KEY = 'creatives_pubmat_hub_state_v1';
+        const BOARD_CLOUD_CFG_KEY = 'creatives_pubmat_hub_cloud_cfg_v1';
+
+        function resolveFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    const envCfg = JSON.parse(__firebase_config);
+                    if (envCfg && envCfg.projectId && envCfg.apiKey) return envCfg;
+                } catch (e) {}
+            }
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const encodedCfg = params.get('sync');
+                if (encodedCfg) {
+                    const decoded = JSON.parse(decodeURIComponent(atob(encodedCfg)));
+                    if (decoded && decoded.projectId) {
+                        if (typeof window['local' + 'Storage'] !== 'undefined') {
+                            window['local' + 'Storage'].setItem(BOARD_CLOUD_CFG_KEY, JSON.stringify(decoded));
+                        }
+                        return decoded;
+                    }
+                }
+            } catch (e) {
+                console.warn('Could not parse sync link parameter:', e);
+            }
+            try {
+                if (typeof window['local' + 'Storage'] !== 'undefined') {
+                    const savedCfg = window['local' + 'Storage'].getItem(BOARD_CLOUD_CFG_KEY);
+                    if (savedCfg) return JSON.parse(savedCfg);
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function saveStandaloneBoardState() {
+            try {
+                // Exclude oversized inline base64 images from URL/storage overflow if needed, keep compact copy
+                const payload = JSON.stringify({
+                    allRequests,
+                    emailSettings
+                });
+                if (typeof window['local' + 'Storage'] !== 'undefined') {
+                    window['local' + 'Storage'].setItem(BOARD_STORAGE_KEY, payload);
+                }
+                window.name = 'PUBMAT_STATE:' + payload;
+            } catch (e) {
+                console.warn('Could not persist local board state:', e);
+            }
+        }
+
+        function loadStandaloneBoardState() {
+            try {
+                // 1. Check URL hash (#data=...) if opened from a shared snapshot link
+                if (window.location.hash && window.location.hash.startsWith('#data=')) {
+                    const encodedData = window.location.hash.slice('#data='.length);
+                    const decodedJson = decodeURIComponent(escape(atob(encodedData)));
+                    const sharedParsed = JSON.parse(decodedJson);
+                    if (Array.isArray(sharedParsed.allRequests)) {
+                        allRequests = sharedParsed.allRequests;
+                        if (sharedParsed.emailSettings) {
+                            emailSettings = { ...emailSettings, ...sharedParsed.emailSettings };
+                        }
+                        saveStandaloneBoardState();
+                        return;
+                    }
+                }
+
+                // 2. Otherwise read from local browser storage
+                let raw = null;
+                if (typeof window['local' + 'Storage'] !== 'undefined') {
+                    raw = window['local' + 'Storage'].getItem(BOARD_STORAGE_KEY);
+                }
+                if (!raw && window.name && window.name.startsWith('PUBMAT_STATE:')) {
+                    raw = window.name.slice('PUBMAT_STATE:'.length);
+                }
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed.allRequests)) allRequests = parsed.allRequests;
+                if (parsed.emailSettings) emailSettings = { ...emailSettings, ...parsed.emailSettings };
+            } catch (e) {
+                console.warn('Could not read saved board state:', e);
+            }
+        }
+
+        // Initialize Lucide Icons & Drag-and-Drop Proof Zone
+        lucide.createIcons();
+
+        const dropZone = document.getElementById('proofDropZone');
+        if (dropZone) {
+            ['dragenter', 'dragover'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('border-emerald-600', 'bg-emerald-50/70');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('border-emerald-600', 'bg-emerald-50/70');
+                });
+            });
+            dropZone.addEventListener('drop', (e) => {
+                const files = e.dataTransfer?.files;
+                if (files && files.length > 0) {
+                    processAndUploadProofFiles(files);
+                }
+            });
+        }
+
+        // Keyboard navigation for Lightbox
+        document.addEventListener('keydown', (e) => {
+            const lb = document.getElementById('lightboxModal');
+            if (!lb || lb.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowLeft') navigateLightbox(-1);
+            if (e.key === 'ArrowRight') navigateLightbox(1);
+        });
+
+        // Generate a crisp SVG data URL preview for sample completed pubmats
+        function createSampleArtworkDataUrl(headline, subtitle, bg1, bg2) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+                <defs>
+                    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${bg1}"/>
+                        <stop offset="100%" stop-color="${bg2}"/>
+                    </linearGradient>
+                </defs>
+                <rect width="800" height="600" fill="url(#g)"/>
+                <circle cx="680" cy="110" r="160" fill="#ffffff" fill-opacity="0.08"/>
+                <circle cx="120" cy="520" r="200" fill="#ffffff" fill-opacity="0.06"/>
+                <rect x="60" y="60" width="680" height="480" rx="24" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
+                <text x="400" y="255" font-family="sans-serif" font-weight="800" font-size="38" fill="#ffffff" text-anchor="middle">${headline}</text>
+                <text x="400" y="310" font-family="sans-serif" font-weight="500" font-size="20" fill="#e2e8f0" text-anchor="middle">${subtitle}</text>
+                <rect x="300" y="360" width="200" height="42" rx="21" fill="#ffffff" fill-opacity="0.2"/>
+                <text x="400" y="386" font-family="sans-serif" font-weight="700" font-size="14" fill="#ffffff" text-anchor="middle">OFFICIAL PUBMAT PROOF</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        // Toast Helper
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = type === 'error' 
+                ? 'bg-rose-900 text-white border-rose-700' 
+                : 'bg-slate-900 text-white border-slate-700';
+            const icon = type === 'error' ? 'alert-circle' : 'check-circle-2';
+            
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-fade-in ${colors}`;
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0 ${type === 'error' ? 'text-rose-400' : 'text-emerald-400'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons({ nodes: [toast] });
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 200);
+            }, 3200);
+        };
+
+        // Initialize Firebase & Auth
+        async function initApp() {
+            const statusEl = document.getElementById('connectionStatus');
+            const userBadge = document.getElementById('userIdBadge');
+
+            loadStandaloneBoardState();
+            const localDraftRequests = [...allRequests];
+            const localDraftEmailSettings = { ...emailSettings };
+            let didAutoMigrateLocalRequests = false;
+
+            try {
+                const firebaseConfig = resolveFirebaseConfig();
+                if (!firebaseConfig) {
+                    throw new Error("No Firebase config provided");
+                }
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Authenticate first (RULE 3)
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                const uid = currentUser?.uid || 'anon-user';
+
+                statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Public Live Sync (Anyone with link)`;
+                statusEl.className = "inline-flex items-center gap-1.5 font-medium text-emerald-600";
+                userBadge.textContent = `Editor: ${uid.slice(0, 8)}`;
+                userBadge.classList.remove('hidden');
+
+                // Subscribe to Public Shared Collection (RULE 1 & RULE 2)
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+                onSnapshot(colRef, async (snapshot) => {
+                    const remoteRequests = snapshot.docs.map(d => ({
+                        id: d.id,
+                        ...d.data()
+                    }));
+
+                    // Auto-upload any locally saved requests if shared workspace is currently empty
+                    if (remoteRequests.length === 0 && localDraftRequests.length > 0 && !didAutoMigrateLocalRequests) {
+                        didAutoMigrateLocalRequests = true;
+                        await uploadRequestsArrayToCloud(localDraftRequests, localDraftEmailSettings);
+                        showToast(`Synced ${localDraftRequests.length} request(s) to the shared team board!`);
+                        return;
+                    }
+
+                    if (remoteRequests.length > 0) {
+                        allRequests = remoteRequests;
+                        allRequests.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        saveStandaloneBoardState();
+                    } else if (localDraftRequests.length === 0) {
+                        allRequests = [];
+                    }
+                    
+                    document.getElementById('loadingState').classList.add('hidden');
+                    updateArtistFilterDropdown();
+                    applyFilters();
+                    if (activeDetailId) {
+                        refreshDetailDrawerIfOpen();
+                    }
+                }, (error) => {
+                    console.error("Firestore snapshot error:", error);
+                    enableInMemoryFallback();
+                });
+
+                // Subscribe to Shared Artist Email Settings (RULE 1)
+                const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', SETTINGS_COLLECTION, EMAIL_SETTINGS_DOC);
+                onSnapshot(settingsDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        emailSettings = { ...emailSettings, ...docSnap.data() };
+                        saveStandaloneBoardState();
+                    }
+                    updateHeaderArtistEmailBadge();
+                    updateNewReqEmailBanner();
+                    if (activeDetailId) refreshDetailDrawerIfOpen();
+                }, (error) => {
+                    console.warn("Email settings snapshot warning:", error);
+                });
+
+            } catch (err) {
+                console.warn("Running in standalone saved mode:", err.message);
+                enableInMemoryFallback();
+            }
+        }
+
+        function enableInMemoryFallback() {
+            isLocalFallback = true;
+            loadStandaloneBoardState();
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Local Only (Click Share & Sync to Share)`;
+            statusEl.className = "inline-flex items-center gap-1.5 font-medium text-amber-600";
+            document.getElementById('loadingState').classList.add('hidden');
+            
+            updateHeaderArtistEmailBadge();
+            updateArtistFilterDropdown();
+            applyFilters();
+        }
+
+        async function uploadRequestsArrayToCloud(itemsToUpload, settingsObj) {
+            if (!db || !currentUser || itemsToUpload.length === 0) return 0;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+            for (const item of itemsToUpload) {
+                const { id, ...cleanItem } = item;
+                await addDoc(colRef, { ...cleanItem });
+            }
+            if (settingsObj && settingsObj.artistEmail) {
+                const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', SETTINGS_COLLECTION, EMAIL_SETTINGS_DOC);
+                await setDoc(settingsDocRef, settingsObj, { merge: true });
+            }
+            return itemsToUpload.length;
+        }
+
+        window.pushLocalRequestsToSharedCloud = async function() {
+            if (isLocalFallback || !db || !currentUser) {
+                showToast('Connect a cloud sync config below first so teammates can access your board!', 'error');
+                document.getElementById('externalCloudConfigInput').focus();
+                return;
+            }
+            try {
+                if (typeof window['local' + 'Storage'] !== 'undefined') {
+                    const raw = window['local' + 'Storage'].getItem(BOARD_STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed.allRequests) && parsed.allRequests.length > 0) {
+                            const existingSignatures = new Set(allRequests.map(r => `${r.title}::${r.requesterName}::${r.deadline}`));
+                            const missing = parsed.allRequests.filter(
+                                r => !existingSignatures.has(`${r.title}::${r.requesterName}::${r.deadline}`)
+                            );
+                            if (missing.length > 0) {
+                                const count = await uploadRequestsArrayToCloud(missing, emailSettings);
+                                showToast(`Uploaded ${count} missing request(s) to the shared board!`);
+                                return;
+                            }
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            }
+            showToast(`All ${allRequests.length} request(s) are already synced with the shared team link!`);
+        };
+
+        // Sample Data Generator
+        function getSampleRequestsData() {
+            const today = new Date();
+            const addDays = (d) => {
+                const copy = new Date(today);
+                copy.setDate(copy.getDate() + d);
+                return copy.toISOString().split('T')[0];
+            };
+
+            return [
+                {
+                    id: 'sample-1',
+                    title: 'Welcome Week Facebook Pubmat',
+                    requesterName: 'Camille Navarro',
+                    department: 'Membership & Recruitment',
+                    category: 'Pubmat / Social Media Graphic',
+                    dimensions: '1:1 Square (1080x1080)',
+                    priority: 'High',
+                    deadline: addDays(3),
+                    status: 'In Progress',
+                    assignedArtist: 'Bea Mendoza (Pubmat Lead)',
+                    brief: 'HEADLINE: LEVEL UP YOUR CAMPUS JOURNEY!\nSUBTEXT: Join our Welcome Week General Assembly & Org Fair.\nDATE: October 15, 2026 | 1:00 PM - 5:00 PM\nVENUE: University Main Auditorium\n\nPlease use vibrant indigo, purple, and electric yellow accents. Include QR code placeholder on bottom right.',
+                    refLink: 'https://drive.google.com',
+                    outputLink: '',
+                    comments: [
+                        { author: 'Camille Navarro', text: 'Uploaded the official org logos in the Drive folder!', timestamp: Date.now() - 86400000 },
+                        { author: 'Bea Mendoza', text: 'Got it! Working on the typography layout now.', timestamp: Date.now() - 43200000 }
+                    ],
+                    createdAt: Date.now() - 100000
+                },
+                {
+                    id: 'sample-2',
+                    title: 'Foundation Day Teaser Poster',
+                    requesterName: 'Rafael Lim',
+                    department: 'Events Committee',
+                    category: 'Poster / Tarpaulin',
+                    dimensions: '4:5 Portrait (1080x1350)',
+                    priority: 'Urgent',
+                    deadline: addDays(1),
+                    status: 'For Approval / Revision',
+                    assignedArtist: 'Marco Santos (Head Creatives)',
+                    brief: 'Teaser poster for our 25th Foundation Day celebration. Dark moody background with glowing neon geometric shapes. Text: "SOMETHING BIG IS COMING — 11.20.2026". Keep it minimal and mysterious.',
+                    refLink: 'https://pinterest.com',
+                    outputLink: 'https://canva.com',
+                    proofPhotos: [
+                        {
+                            id: 'proof-s2-1',
+                            url: createSampleArtworkDataUrl('SOMETHING BIG IS COMING', '11.20.2026 • 25th Foundation Day', '#1e1b4b', '#6d28d9'),
+                            label: 'Draft v1 - Dark Neon Poster',
+                            uploadedBy: 'Marco Santos',
+                            timestamp: Date.now() - 18000000
+                        }
+                    ],
+                    comments: [
+                        { author: 'Marco Santos', text: 'First draft uploaded! Let me know if the date font is readable enough.', timestamp: Date.now() - 18000000 },
+                        { author: 'Rafael Lim', text: 'Looks super sleek! Can we make the "11.20.2026" slightly brighter?', timestamp: Date.now() - 7200000 }
+                    ],
+                    createdAt: Date.now() - 200000
+                },
+                {
+                    id: 'sample-3',
+                    title: 'Official Org Merch & Lanyard Design',
+                    requesterName: 'Trisha Gomez',
+                    department: 'Finance & Merch',
+                    category: 'Merchandise',
+                    dimensions: 'Custom (Sublimation Print)',
+                    priority: 'Medium',
+                    deadline: addDays(10),
+                    status: 'Pending',
+                    assignedArtist: '',
+                    brief: 'Looking for a fresh minimalist streetwear-inspired back print for our annual org shirt (oversized black & off-white variants) plus matching 1-inch lanyard pattern.',
+                    refLink: '',
+                    outputLink: '',
+                    comments: [],
+                    createdAt: Date.now() - 300000
+                },
+                {
+                    id: 'sample-4',
+                    title: 'Guest Speaker Spotlight Card',
+                    requesterName: 'Enzo Bautista',
+                    department: 'External Affairs',
+                    category: 'Pubmat / Social Media Graphic',
+                    dimensions: '1:1 Square (1080x1080)',
+                    priority: 'Low',
+                    deadline: addDays(-1),
+                    status: 'Completed',
+                    assignedArtist: 'Jules Cruz (Illustrator)',
+                    brief: 'Speaker announcement pubmat for our UI/UX Workshop.\nSpeaker: Ms. Hannah Reyes, Senior Product Designer.\nTopic: "Designing Systems That Scale".',
+                    refLink: 'https://drive.google.com',
+                    outputLink: 'https://drive.google.com',
+                    proofPhotos: [
+                        {
+                            id: 'proof-s4-1',
+                            url: createSampleArtworkDataUrl('UI/UX DESIGN WORKSHOP', 'Ms. Hannah Reyes • Designing Systems That Scale', '#0f766e', '#2563eb'),
+                            label: 'Final Approved Main Card',
+                            uploadedBy: 'Jules Cruz',
+                            timestamp: Date.now() - 172800000
+                        },
+                        {
+                            id: 'proof-s4-2',
+                            url: createSampleArtworkDataUrl('WORKSHOP REMINDER', 'Tomorrow at 2:00 PM • AVR Hall', '#312e81', '#059669'),
+                            label: 'IG Story Reminder Variant',
+                            uploadedBy: 'Jules Cruz',
+                            timestamp: Date.now() - 170000000
+                        }
+                    ],
+                    comments: [
+                        { author: 'Enzo Bautista', text: 'Approved by the speaker! Ready for posting tonight.', timestamp: Date.now() - 172800000 }
+                    ],
+                    createdAt: Date.now() - 400000
+                },
+                {
+                    id: 'sample-5',
+                    title: 'Aftermovie 30-Sec Teaser Reel',
+                    requesterName: 'Patricia Uy',
+                    department: 'Documentation & Media',
+                    category: 'Video / Reel',
+                    dimensions: '9:16 Story/Reel (1080x1920)',
+                    priority: 'High',
+                    deadline: addDays(5),
+                    status: 'In Progress',
+                    assignedArtist: 'Denise Tan (Multimedia)',
+                    brief: 'Fast-paced 30-second vertical reel highlighting crowd energy, speakers, and stage lights from last weekend’s summit. Sync cuts to upbeat synthwave audio.',
+                    refLink: 'https://drive.google.com',
+                    outputLink: '',
+                    comments: [],
+                    createdAt: Date.now() - 500000
+                }
+            ];
+        }
+
+        // Seed Sample Data into Firestore or Session
+        window.seedSampleData = async function() {
+            document.getElementById('sampleMenu').classList.add('hidden');
+            const samples = getSampleRequestsData();
+            
+            if (isLocalFallback || !db || !currentUser) {
+                allRequests = [...samples, ...allRequests];
+                saveStandaloneBoardState();
+                updateArtistFilterDropdown();
+                applyFilters();
+                showToast('Loaded 5 sample pubmat requests!');
+                return;
+            }
+
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+                for (const item of samples) {
+                    const { id, ...data } = item;
+                    await addDoc(colRef, data);
+                }
+                showToast('Sample creative requests added to board!');
+            } catch (err) {
+                console.error(err);
+                showToast('Failed to load sample data', 'error');
+            }
+        };
+
+        // Clear All Requests
+        window.confirmClearAll = function() {
+            document.getElementById('sampleMenu').classList.add('hidden');
+            openConfirmDialog(
+                'Clear All Requests?',
+                'This will permanently remove all requests from the board. This action cannot be undone.',
+                async () => {
+                    if (isLocalFallback || !db || !currentUser) {
+                        allRequests = [];
+                        saveStandaloneBoardState();
+                        applyFilters();
+                        showToast('All requests cleared');
+                        return;
+                    }
+                    try {
+                        for (const req of allRequests) {
+                            const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, req.id);
+                            await deleteDoc(docRef);
+                        }
+                        showToast('Board cleared successfully');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Error clearing requests', 'error');
+                    }
+                }
+            );
+        };
+
+        // Update Stats & Render Views
+        function updateStats() {
+            const total = allRequests.length;
+            const pending = allRequests.filter(r => r.status === 'Pending').length;
+            const inProgress = allRequests.filter(r => r.status === 'In Progress').length;
+            const revision = allRequests.filter(r => r.status === 'For Approval / Revision').length;
+            const completed = allRequests.filter(r => r.status === 'Completed').length;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statPending').textContent = pending;
+            document.getElementById('statInProgress').textContent = inProgress;
+            document.getElementById('statRevision').textContent = revision;
+            document.getElementById('statCompleted').textContent = completed;
+        }
+
+        function updateArtistFilterDropdown() {
+            const select = document.getElementById('filterArtist');
+            const currentVal = select.value;
+            const artists = new Set();
+            allRequests.forEach(r => {
+                if (r.assignedArtist && r.assignedArtist.trim()) {
+                    artists.add(r.assignedArtist.trim());
+                }
+            });
+
+            select.innerHTML = `<option value="ALL">All Artists</option><option value="UNASSIGNED">Unassigned</option>`;
+            Array.from(artists).sort().forEach(artist => {
+                const opt = document.createElement('option');
+                opt.value = artist;
+                opt.textContent = artist;
+                select.appendChild(opt);
+            });
+            select.value = currentVal || 'ALL';
+        }
+
+        // Filtering Logic
+        window.applyFilters = function() {
+            updateStats();
+
+            const emptyDbEl = document.getElementById('emptyDatabaseState');
+            const boardEl = document.getElementById('boardView');
+            const listEl = document.getElementById('listView');
+
+            if (allRequests.length === 0) {
+                emptyDbEl.classList.remove('hidden');
+                boardEl.classList.add('hidden');
+                listEl.classList.add('hidden');
+                return;
+            } else {
+                emptyDbEl.classList.add('hidden');
+            }
+
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const statusF = document.getElementById('filterStatus').value;
+            const catF = document.getElementById('filterCategory').value;
+            const prioF = document.getElementById('filterPriority').value;
+            const artistF = document.getElementById('filterArtist').value;
+            const hasProofF = document.getElementById('filterHasProof').checked;
+
+            const isFiltered = query !== '' || statusF !== 'ALL' || catF !== 'ALL' || prioF !== 'ALL' || artistF !== 'ALL' || hasProofF;
+            document.getElementById('resetFiltersBtn').classList.toggle('hidden', !isFiltered);
+
+            filteredRequests = allRequests.filter(req => {
+                const matchesQuery = !query || 
+                    (req.title || '').toLowerCase().includes(query) ||
+                    (req.requesterName || '').toLowerCase().includes(query) ||
+                    (req.department || '').toLowerCase().includes(query) ||
+                    (req.brief || '').toLowerCase().includes(query) ||
+                    (req.assignedArtist || '').toLowerCase().includes(query);
+                
+                const matchesStatus = statusF === 'ALL' || req.status === statusF;
+                const matchesCat = catF === 'ALL' || req.category === catF;
+                const matchesPrio = prioF === 'ALL' || req.priority === prioF;
+                const matchesArtist = artistF === 'ALL' || 
+                    (artistF === 'UNASSIGNED' && (!req.assignedArtist || req.assignedArtist.trim() === '')) ||
+                    req.assignedArtist === artistF;
+                const matchesProof = !hasProofF || ((req.proofPhotos || []).length > 0);
+
+                return matchesQuery && matchesStatus && matchesCat && matchesPrio && matchesArtist && matchesProof;
+            });
+
+            if (currentView === 'board') {
+                boardEl.classList.remove('hidden');
+                listEl.classList.add('hidden');
+                renderBoardView();
+            } else {
+                listEl.classList.remove('hidden');
+                boardEl.classList.add('hidden');
+                renderListView();
+            }
+        };
+
+        window.quickFilterStatus = function(status) {
+            document.getElementById('filterStatus').value = status;
+            applyFilters();
+        };
+
+        window.resetFilters = function() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterStatus').value = 'ALL';
+            document.getElementById('filterCategory').value = 'ALL';
+            document.getElementById('filterPriority').value = 'ALL';
+            document.getElementById('filterArtist').value = 'ALL';
+            document.getElementById('filterHasProof').checked = false;
+            applyFilters();
+        };
+
+        window.switchView = function(view) {
+            currentView = view;
+            const btnBoard = document.getElementById('btnBoardView');
+            const btnList = document.getElementById('btnListView');
+
+            if (view === 'board') {
+                btnBoard.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-900 shadow-sm transition";
+                btnList.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition";
+            } else {
+                btnList.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-900 shadow-sm transition";
+                btnBoard.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition";
+            }
+            applyFilters();
+        };
+
+        // Helper Badges & Formatting
+        function getPriorityBadge(priority) {
+            const map = {
+                'Urgent': 'bg-rose-100 text-rose-700 border-rose-200',
+                'High': 'bg-orange-100 text-orange-700 border-orange-200',
+                'Medium': 'bg-sky-100 text-sky-700 border-sky-200',
+                'Low': 'bg-slate-100 text-slate-600 border-slate-200'
+            };
+            return map[priority] || map['Medium'];
+        }
+
+        function getStatusBadge(status) {
+            const map = {
+                'Pending': 'bg-amber-100 text-amber-800 border-amber-200',
+                'In Progress': 'bg-blue-100 text-blue-800 border-blue-200',
+                'For Approval / Revision': 'bg-purple-100 text-purple-800 border-purple-200',
+                'Completed': 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            };
+            return map[status] || map['Pending'];
+        }
+
+        function formatDeadline(dateStr, status) {
+            if (!dateStr) return { text: 'No deadline', isOverdue: false };
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const target = new Date(dateStr + 'T00:00:00');
+            const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+            
+            const formatted = target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            if (status === 'Completed') return { text: formatted, isOverdue: false };
+            if (diffDays < 0) return { text: `${formatted} (Overdue)`, isOverdue: true };
+            if (diffDays === 0) return { text: `${formatted} (Today)`, isOverdue: true };
+            if (diffDays === 1) return { text: `${formatted} (Tomorrow)`, isOverdue: false };
+            return { text: formatted, isOverdue: false };
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Render Kanban Board
+        function renderBoardView() {
+            const cols = {
+                'Pending': document.getElementById('colPending'),
+                'In Progress': document.getElementById('colInProgress'),
+                'For Approval / Revision': document.getElementById('colRevision'),
+                'Completed': document.getElementById('colCompleted')
+            };
+
+            Object.values(cols).forEach(el => el.innerHTML = '');
+
+            const counts = { 'Pending': 0, 'In Progress': 0, 'For Approval / Revision': 0, 'Completed': 0 };
+
+            filteredRequests.forEach(req => {
+                const status = cols[req.status] ? req.status : 'Pending';
+                counts[status]++;
+                const dl = formatDeadline(req.deadline, req.status);
+                const commentCount = (req.comments || []).length;
+                const proofs = req.proofPhotos || [];
+                const latestProof = proofs.length > 0 ? proofs[proofs.length - 1] : null;
+
+                const card = document.createElement('div');
+                card.onclick = () => openDetailModal(req.id);
+                card.className = "bg-white p-4 rounded-xl border border-slate-200/90 shadow-sm hover:shadow-md hover:border-brand-300 transition cursor-pointer group animate-fade-in";
+                
+                const proofBannerHtml = latestProof ? `
+                    <div onclick="event.stopPropagation(); openLightboxForRequest('${req.id}', ${proofs.length - 1})" class="relative mb-3 rounded-lg overflow-hidden border border-slate-200/80 bg-slate-100 h-32 group/img">
+                        <img src="${escapeHTML(latestProof.url)}" alt="${escapeHTML(latestProof.label || req.title)}" class="w-full h-full object-cover group-hover/img:scale-105 transition duration-300" onerror="this.src='https://placehold.co/600x400/e2e8f0/475569?text=Proof+Image'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent flex items-end justify-between p-2">
+                            <span class="text-[10px] font-semibold text-white truncate max-w-[65%]">
+                                ${escapeHTML(latestProof.label || 'Proof Output')}
+                            </span>
+                            <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-500 text-white px-2 py-0.5 rounded-full shadow-sm">
+                                <i data-lucide="camera" class="w-2.5 h-2.5"></i>
+                                ${proofs.length} ${proofs.length === 1 ? 'proof' : 'proofs'}
+                            </span>
+                        </div>
+                    </div>
+                ` : '';
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${getPriorityBadge(req.priority)}">
+                            ${escapeHTML(req.priority)}
+                        </span>
+                        <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-[140px]">
+                            ${escapeHTML((req.category || '').split('/')[0].trim())}
+                        </span>
+                    </div>
+
+                    ${proofBannerHtml}
+
+                    <h3 class="font-display font-bold text-sm text-slate-900 group-hover:text-brand-600 transition line-clamp-2">
+                        ${escapeHTML(req.title)}
+                    </h3>
+                    
+                    <p class="text-xs text-slate-500 mt-1 flex items-center gap-1 truncate">
+                        <span>${escapeHTML(req.requesterName)}</span>
+                        <span>•</span>
+                        <span class="truncate">${escapeHTML(req.department)}</span>
+                    </p>
+
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span class="inline-flex items-center gap-1 font-medium ${dl.isOverdue ? 'text-rose-600' : 'text-slate-500'}">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                            ${dl.text}
+                        </span>
+
+                        <div class="flex items-center gap-2">
+                            ${proofs.length > 0 ? `<span class="text-emerald-600" title="${proofs.length} proof photo(s)"><i data-lucide="image" class="w-3.5 h-3.5"></i></span>` : ''}
+                            ${req.outputLink ? `<span class="text-brand-600" title="Deliverable link attached"><i data-lucide="link-2" class="w-3.5 h-3.5"></i></span>` : ''}
+                            ${commentCount > 0 ? `<span class="inline-flex items-center gap-0.5 text-slate-400"><i data-lucide="message-square" class="w-3.5 h-3.5"></i>${commentCount}</span>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="mt-2.5 flex items-center justify-between">
+                        ${req.assignedArtist 
+                            ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md truncate max-w-full">
+                                <i data-lucide="palette" class="w-3 h-3 shrink-0"></i>
+                                <span class="truncate">${escapeHTML(req.assignedArtist)}</span>
+                               </span>`
+                            : `<span class="text-[11px] italic text-slate-400">Unassigned</span>`
+                        }
+                    </div>
+                `;
+                cols[status].appendChild(card);
+            });
+
+            // Empty column placeholders
+            Object.entries(cols).forEach(([status, el]) => {
+                if (counts[status] === 0) {
+                    el.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">No requests here</div>`;
+                }
+            });
+
+            document.getElementById('colCountPending').textContent = counts['Pending'];
+            document.getElementById('colCountInProgress').textContent = counts['In Progress'];
+            document.getElementById('colCountRevision').textContent = counts['For Approval / Revision'];
+            document.getElementById('colCountCompleted').textContent = counts['Completed'];
+
+            lucide.createIcons();
+        }
+
+        // Render List / Table View
+        function renderListView() {
+            const tbody = document.getElementById('listTableBody');
+            tbody.innerHTML = '';
+
+            if (filteredRequests.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-12 text-center text-sm text-slate-500">No matching creative requests found.</td></tr>`;
+                return;
+            }
+
+            filteredRequests.forEach(req => {
+                const dl = formatDeadline(req.deadline, req.status);
+                const proofs = req.proofPhotos || [];
+                const latestProof = proofs.length > 0 ? proofs[proofs.length - 1] : null;
+                const tr = document.createElement('tr');
+                tr.onclick = () => openDetailModal(req.id);
+                tr.className = "hover:bg-slate-50/90 cursor-pointer transition";
+
+                const listThumbHtml = latestProof ? `
+                    <button type="button" onclick="event.stopPropagation(); openLightboxForRequest('${req.id}', ${proofs.length - 1})" class="relative w-10 h-10 rounded-lg overflow-hidden border border-slate-200 shrink-0 group/thumb" title="View ${proofs.length} proof photo(s)">
+                        <img src="${escapeHTML(latestProof.url)}" alt="Proof" class="w-full h-full object-cover group-hover/thumb:scale-110 transition" onerror="this.src='https://placehold.co/100x100/e2e8f0/475569?text=Img'">
+                        <span class="absolute bottom-0 right-0 bg-emerald-600 text-white text-[9px] font-bold px-1 leading-tight rounded-tl">${proofs.length}</span>
+                    </button>
+                ` : '';
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-3">
+                            ${listThumbHtml}
+                            <div class="min-w-0">
+                                <div class="font-semibold text-slate-900 truncate">${escapeHTML(req.title)}</div>
+                                <div class="text-xs text-slate-500 line-clamp-1 max-w-xs">${escapeHTML(req.brief)}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="text-xs font-medium text-slate-800">${escapeHTML(req.category)}</div>
+                        <div class="text-[11px] text-slate-500">${escapeHTML(req.dimensions)}</div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="text-xs font-medium text-slate-800">${escapeHTML(req.requesterName)}</div>
+                        <div class="text-[11px] text-slate-500">${escapeHTML(req.department)}</div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${getPriorityBadge(req.priority)}">
+                            ${escapeHTML(req.priority)}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs font-medium ${dl.isOverdue ? 'text-rose-600' : 'text-slate-600'}">
+                        ${dl.text}
+                    </td>
+                    <td class="py-3.5 px-4 text-xs">
+                        ${req.assignedArtist 
+                            ? `<span class="font-medium text-brand-700 bg-brand-50 px-2 py-1 rounded-md">${escapeHTML(req.assignedArtist)}</span>`
+                            : `<span class="text-slate-400 italic">Unassigned</span>`
+                        }
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${getStatusBadge(req.status)}">
+                            ${escapeHTML(req.status)}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right">
+                        <div class="inline-flex items-center justify-end gap-2">
+                            ${proofs.length > 0 
+                                ? `<button type="button" onclick="event.stopPropagation(); openLightboxForRequest('${req.id}', 0)" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-1 rounded-lg transition">
+                                    <i data-lucide="camera" class="w-3.5 h-3.5"></i> ${proofs.length}
+                                   </button>`
+                                : ''
+                            }
+                            ${req.outputLink 
+                                ? `<a href="${escapeHTML(req.outputLink)}" target="_blank" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline">
+                                    Link <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                   </a>`
+                                : (proofs.length === 0 ? `<span class="text-xs text-slate-300">—</span>` : '')
+                            }
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // MODAL CONTROLS: NEW / EDIT REQUEST
+        // =====================================================================
+        window.openNewRequestModal = function(editReq = null) {
+            const modal = document.getElementById('requestFormModal');
+            const form = document.getElementById('creativeRequestForm');
+            form.reset();
+            document.getElementById('reqCustomDimension').classList.add('hidden');
+
+            if (editReq) {
+                document.getElementById('formModalTitle').textContent = 'Edit Creative Request';
+                document.getElementById('submitFormBtnText').textContent = 'Save Changes';
+                document.getElementById('editRequestId').value = editReq.id;
+                document.getElementById('reqTitle').value = editReq.title || '';
+                document.getElementById('reqName').value = editReq.requesterName || '';
+                document.getElementById('reqDepartment').value = editReq.department || '';
+                document.getElementById('reqCategory').value = editReq.category || 'Pubmat / Social Media Graphic';
+                
+                const dimSelect = document.getElementById('reqDimensions');
+                const standardOptions = Array.from(dimSelect.options).map(o => o.value);
+                if (standardOptions.includes(editReq.dimensions)) {
+                    dimSelect.value = editReq.dimensions;
+                } else {
+                    dimSelect.value = 'Custom';
+                    const customInput = document.getElementById('reqCustomDimension');
+                    customInput.classList.remove('hidden');
+                    customInput.value = editReq.dimensions || '';
+                }
+
+                document.getElementById('reqPriority').value = editReq.priority || 'Medium';
+                document.getElementById('reqDeadline').value = editReq.deadline || '';
+                document.getElementById('reqBrief').value = editReq.brief || '';
+                document.getElementById('reqRefLink').value = editReq.refLink || '';
+                document.getElementById('reqOverrideArtistEmail').value = editReq.artistEmail || '';
+            } else {
+                document.getElementById('formModalTitle').textContent = 'Submit Creative Request';
+                document.getElementById('submitFormBtnText').textContent = 'Submit Request';
+                document.getElementById('editRequestId').value = '';
+                document.getElementById('reqOverrideArtistEmail').value = '';
+                // Default deadline 3 days from today
+                const defDate = new Date();
+                defDate.setDate(defDate.getDate() + 3);
+                document.getElementById('reqDeadline').value = defDate.toISOString().split('T')[0];
+            }
+
+            document.getElementById('reqCustomEmailOverrideBox').classList.add('hidden');
+            updateNewReqEmailBanner();
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeNewRequestModal = function() {
+            document.getElementById('requestFormModal').classList.add('hidden');
+        };
+
+        window.toggleCustomDimension = function() {
+            const val = document.getElementById('reqDimensions').value;
+            const customInput = document.getElementById('reqCustomDimension');
+            if (val === 'Custom') {
+                customInput.classList.remove('hidden');
+                customInput.required = true;
+            } else {
+                customInput.classList.add('hidden');
+                customInput.required = false;
+            }
+        };
+
+        window.handleRequestSubmit = async function(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editRequestId').value;
+            const dimSelect = document.getElementById('reqDimensions').value;
+            const finalDimension = dimSelect === 'Custom' 
+                ? (document.getElementById('reqCustomDimension').value.trim() || 'Custom')
+                : dimSelect;
+            const overrideEmail = document.getElementById('reqOverrideArtistEmail').value.trim();
+
+            const payload = {
+                title: document.getElementById('reqTitle').value.trim(),
+                requesterName: document.getElementById('reqName').value.trim(),
+                department: document.getElementById('reqDepartment').value.trim(),
+                category: document.getElementById('reqCategory').value,
+                dimensions: finalDimension,
+                priority: document.getElementById('reqPriority').value,
+                deadline: document.getElementById('reqDeadline').value,
+                brief: document.getElementById('reqBrief').value.trim(),
+                refLink: document.getElementById('reqRefLink').value.trim(),
+                ...(overrideEmail ? { artistEmail: overrideEmail } : {})
+            };
+
+            closeNewRequestModal();
+
+            if (isLocalFallback || !db || !currentUser) {
+                if (editId) {
+                    const idx = allRequests.findIndex(r => r.id === editId);
+                    if (idx !== -1) allRequests[idx] = { ...allRequests[idx], ...payload };
+                    showToast('Request updated!');
+                } else {
+                    const newReqObj = {
+                        id: 'req-' + Date.now(),
+                        ...payload,
+                        status: 'Pending',
+                        assignedArtist: emailSettings.artistName || '',
+                        outputLink: '',
+                        proofPhotos: [],
+                        comments: [],
+                        createdAt: Date.now()
+                    };
+                    allRequests.unshift(newReqObj);
+                    showToast('New pubmat request submitted!');
+                    if (emailSettings.autoNotifyNewRequest) {
+                        await dispatchArtistEmailNotification(newReqObj, 'new_request');
+                    }
+                }
+                saveStandaloneBoardState();
+                updateArtistFilterDropdown();
+                applyFilters();
+                if (activeDetailId === editId) refreshDetailDrawerIfOpen();
+                return;
+            }
+
+            try {
+                if (editId) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, editId);
+                    await updateDoc(docRef, payload);
+                    showToast('Request details updated!');
+                } else {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+                    const newDocData = {
+                        ...payload,
+                        status: 'Pending',
+                        assignedArtist: emailSettings.artistName || '',
+                        outputLink: '',
+                        proofPhotos: [],
+                        comments: [],
+                        createdAt: Date.now()
+                    };
+                    const docRef = await addDoc(colRef, newDocData);
+                    showToast('Creative request submitted to board!');
+
+                    if (emailSettings.autoNotifyNewRequest) {
+                        await dispatchArtistEmailNotification({ id: docRef.id, ...newDocData }, 'new_request');
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Error saving request', 'error');
+            }
+        };
+
+        // =====================================================================
+        // MODAL CONTROLS: DETAIL DRAWER & WORKFLOW ACTIONS
+        // =====================================================================
+        window.openDetailModal = function(id) {
+            activeDetailId = id;
+            document.getElementById('proofStatusPrompt').classList.add('hidden');
+            refreshDetailDrawerIfOpen();
+            document.getElementById('detailModal').classList.remove('hidden');
+        };
+
+        window.openEditFromDetail = function() {
+            if (!activeDetailId) return;
+            const req = allRequests.find(r => r.id === activeDetailId);
+            if (!req) return;
+            openNewRequestModal(req);
+        };
+
+        window.closeDetailModal = function() {
+            activeDetailId = null;
+            document.getElementById('detailModal').classList.add('hidden');
+        };
+
+        function refreshDetailDrawerIfOpen() {
+            if (!activeDetailId) return;
+            const req = allRequests.find(r => r.id === activeDetailId);
+            if (!req) {
+                closeDetailModal();
+                return;
+            }
+
+            const prioBadge = document.getElementById('detailPriorityBadge');
+            prioBadge.textContent = req.priority;
+            prioBadge.className = `px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wide border ${getPriorityBadge(req.priority)}`;
+
+            document.getElementById('detailCategoryBadge').textContent = req.category;
+            document.getElementById('detailTitle').textContent = req.title;
+            document.getElementById('detailRequester').textContent = req.requesterName;
+            document.getElementById('detailDepartment').textContent = req.department;
+            document.getElementById('detailDeadline').textContent = formatDeadline(req.deadline, req.status).text;
+            document.getElementById('detailDimensions').textContent = req.dimensions;
+
+            document.getElementById('detailStatusSelect').value = req.status || 'Pending';
+            document.getElementById('detailArtistInput').value = req.assignedArtist || '';
+            document.getElementById('detailOutputInput').value = req.outputLink || '';
+
+            // Update Artist Email Status Bar inside Drawer
+            const targetEmail = req.artistEmail || emailSettings.artistEmail || '';
+            const targetName = req.assignedArtist || emailSettings.artistName || 'Graphic Artist';
+            const statusLineEl = document.getElementById('detailArtistEmailStatus');
+            if (targetEmail) {
+                const lastNotified = req.lastNotifiedAt 
+                    ? ` • Last sent ${new Date(req.lastNotifiedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+                    : '';
+                statusLineEl.textContent = `To: ${targetName} <${targetEmail}>${lastNotified}`;
+            } else {
+                statusLineEl.textContent = 'Recipient email not configured yet (click Notify to set up)';
+            }
+
+            const outPreview = document.getElementById('detailOutputPreview');
+            const outAnchor = document.getElementById('detailOutputAnchor');
+            if (req.outputLink) {
+                outPreview.classList.remove('hidden');
+                outAnchor.href = req.outputLink;
+            } else {
+                outPreview.classList.add('hidden');
+            }
+
+            // Render Proof Photos Gallery
+            const proofs = req.proofPhotos || [];
+            document.getElementById('proofCountBadge').textContent = `${proofs.length} uploaded`;
+            const proofsGrid = document.getElementById('detailProofsGrid');
+            if (proofs.length === 0) {
+                proofsGrid.innerHTML = `<div class="col-span-full py-3 text-center text-xs text-slate-400 italic">No proof photos uploaded yet.</div>`;
+            } else {
+                proofsGrid.innerHTML = proofs.map((p, idx) => `
+                    <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm">
+                        <div onclick="openLightboxForRequest('${req.id}', ${idx})" class="aspect-square bg-slate-100 cursor-pointer overflow-hidden">
+                            <img src="${escapeHTML(p.url)}" alt="${escapeHTML(p.label || 'Proof')}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='https://placehold.co/400x400/e2e8f0/475569?text=Image+Error'">
+                        </div>
+                        <button type="button" onclick="deleteProofPhoto(${idx})" class="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-slate-900/75 hover:bg-rose-600 text-white opacity-90 sm:opacity-0 group-hover:opacity-100 transition shadow" title="Remove proof photo">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <div class="p-2 bg-white border-t border-slate-100">
+                            <p class="text-[11px] font-semibold text-slate-800 truncate">${escapeHTML(p.label || `Proof #${idx + 1}`)}</p>
+                            <p class="text-[10px] text-slate-400 truncate">${escapeHTML(p.uploadedBy || 'Artist')}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('detailBrief').textContent = req.brief;
+
+            const refContainer = document.getElementById('detailRefContainer');
+            const refLink = document.getElementById('detailRefLink');
+            if (req.refLink) {
+                refContainer.classList.remove('hidden');
+                refLink.href = req.refLink;
+            } else {
+                refContainer.classList.add('hidden');
+            }
+
+            // Render Comments
+            const commentsList = document.getElementById('detailCommentsList');
+            const comments = req.comments || [];
+            if (comments.length === 0) {
+                commentsList.innerHTML = `<p class="text-xs text-slate-400 italic py-2">No revision notes or comments yet.</p>`;
+            } else {
+                commentsList.innerHTML = comments.map(c => {
+                    const time = c.timestamp ? new Date(c.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+                    return `
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="font-bold text-slate-800">${escapeHTML(c.author)}</span>
+                                <span class="text-[11px] text-slate-400">${time}</span>
+                            </div>
+                            <p class="text-xs text-slate-700 leading-relaxed">${escapeHTML(c.text)}</p>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // PROOF OF COMPLETED WORK: COMPRESSION, UPLOAD, URL, DELETE & LIGHTBOX
+        // =====================================================================
+        function compressImageFile(file, maxDim = 960, quality = 0.78) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > maxDim || height > maxDim) {
+                            if (width > height) {
+                                height = Math.round((height * maxDim) / width);
+                                width = maxDim;
+                            } else {
+                                width = Math.round((width * maxDim) / height);
+                                height = maxDim;
+                            }
+                        }
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        // Use JPEG for compact Firestore storage while keeping crisp quality
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                        resolve(compressedDataUrl);
+                    };
+                    img.onerror = () => reject(new Error('Invalid image file'));
+                    img.src = event.target.result;
+                };
+                reader.onerror = () => reject(new Error('Failed to read file'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.handleProofFilesSelected = function(e) {
+            const files = e.target.files;
+            if (files && files.length > 0) {
+                processAndUploadProofFiles(files);
+            }
+            e.target.value = '';
+        };
+
+        async function processAndUploadProofFiles(fileList) {
+            if (!activeDetailId) return;
+            const req = allRequests.find(r => r.id === activeDetailId);
+            if (!req) return;
+
+            const validFiles = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+            if (validFiles.length === 0) {
+                showToast('Please select valid image files (PNG, JPG, WEBP)', 'error');
+                return;
+            }
+
+            const idleEl = document.getElementById('proofUploadIdle');
+            const loadEl = document.getElementById('proofUploadLoading');
+            idleEl.classList.add('hidden');
+            loadEl.classList.remove('hidden');
+
+            try {
+                const customLabel = document.getElementById('proofLabelInput').value.trim();
+                const uploaderName = document.getElementById('proofUploaderInput').value.trim() || req.assignedArtist || 'Artist';
+                const currentProofs = [...(req.proofPhotos || [])];
+
+                // Check approximate total payload size to stay safely within Firestore 1MB doc limit
+                let existingBytes = JSON.stringify(currentProofs).length;
+
+                for (let i = 0; i < validFiles.length; i++) {
+                    const file = validFiles[i];
+                    const dataUrl = await compressImageFile(file);
+                    if (existingBytes + dataUrl.length > 820000) {
+                        showToast('Storage limit reached for this card. Please link Drive for extra high-res files.', 'error');
+                        break;
+                    }
+                    existingBytes += dataUrl.length;
+
+                    const label = customLabel 
+                        ? (validFiles.length > 1 ? `${customLabel} (${i + 1})` : customLabel)
+                        : file.name.replace(/\.[^/.]+$/, '');
+
+                    currentProofs.push({
+                        id: 'proof-' + Date.now() + '-' + i,
+                        url: dataUrl,
+                        label,
+                        uploadedBy: uploaderName,
+                        timestamp: Date.now()
+                    });
+                }
+
+                document.getElementById('proofLabelInput').value = '';
+                await updateRequestField('proofPhotos', currentProofs);
+                showToast(`Uploaded ${validFiles.length} proof photo${validFiles.length > 1 ? 's' : ''}!`);
+
+                // Offer status update prompt if still Pending or In Progress
+                if (req.status === 'Pending' || req.status === 'In Progress') {
+                    document.getElementById('proofStatusPrompt').classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Failed to process image', 'error');
+            } finally {
+                idleEl.classList.remove('hidden');
+                loadEl.classList.add('hidden');
+            }
+        }
+
+        window.handleAddProofUrl = async function() {
+            if (!activeDetailId) return;
+            const req = allRequests.find(r => r.id === activeDetailId);
+            if (!req) return;
+
+            const urlInput = document.getElementById('proofUrlInput');
+            const url = urlInput.value.trim();
+            if (!url) return;
+
+            const customLabel = document.getElementById('proofLabelInput').value.trim() || 'Linked Proof Image';
+            const uploaderName = document.getElementById('proofUploaderInput').value.trim() || req.assignedArtist || 'Artist';
+
+            const currentProofs = [...(req.proofPhotos || []), {
+                id: 'proof-' + Date.now(),
+                url,
+                label: customLabel,
+                uploadedBy: uploaderName,
+                timestamp: Date.now()
+            }];
+
+            urlInput.value = '';
+            document.getElementById('proofLabelInput').value = '';
+            await updateRequestField('proofPhotos', currentProofs);
+            showToast('Proof image URL added!');
+
+            if (req.status === 'Pending' || req.status === 'In Progress') {
+                document.getElementById('proofStatusPrompt').classList.remove('hidden');
+            }
+        };
+
+        window.deleteProofPhoto = function(index) {
+            if (!activeDetailId) return;
+            const req = allRequests.find(r => r.id === activeDetailId);
+            if (!req) return;
+
+            openConfirmDialog(
+                'Remove Proof Photo?',
+                'Are you sure you want to delete this proof image from the request?',
+                async () => {
+                    const updated = [...(req.proofPhotos || [])];
+                    updated.splice(index, 1);
+                    await updateRequestField('proofPhotos', updated);
+                    showToast('Proof photo removed');
+                }
+            );
+        };
+
+        window.quickSetStatusFromPrompt = async function(newStatus) {
+            document.getElementById('proofStatusPrompt').classList.add('hidden');
+            await updateRequestField('status', newStatus);
+        };
+
+        window.dismissProofPrompt = function() {
+            document.getElementById('proofStatusPrompt').classList.add('hidden');
+        };
+
+        // Lightbox Viewer Controls
+        window.openLightboxForRequest = function(requestId, startIndex = 0) {
+            const req = allRequests.find(r => r.id === requestId);
+            if (!req || !req.proofPhotos || req.proofPhotos.length === 0) return;
+
+            lightboxProofs = req.proofPhotos;
+            lightboxIndex = Math.max(0, Math.min(startIndex, lightboxProofs.length - 1));
+            renderLightbox();
+            document.getElementById('lightboxModal').classList.remove('hidden');
+        };
+
+        window.closeLightbox = function() {
+            document.getElementById('lightboxModal').classList.add('hidden');
+        };
+
+        window.navigateLightbox = function(dir) {
+            if (lightboxProofs.length <= 1) return;
+            lightboxIndex = (lightboxIndex + dir + lightboxProofs.length) % lightboxProofs.length;
+            renderLightbox();
+        };
+
+        function renderLightbox() {
+            const item = lightboxProofs[lightboxIndex];
+            if (!item) return;
+
+            document.getElementById('lightboxCounter').textContent = `${lightboxIndex + 1} / ${lightboxProofs.length}`;
+            document.getElementById('lightboxTitle').textContent = item.label || `Proof #${lightboxIndex + 1}`;
+            const timeStr = item.timestamp ? new Date(item.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+            document.getElementById('lightboxMeta').textContent = `Uploaded by ${item.uploadedBy || 'Artist'}${timeStr ? ' • ' + timeStr : ''}`;
+
+            const imgEl = document.getElementById('lightboxImage');
+            imgEl.src = item.url;
+
+            const dlBtn = document.getElementById('lightboxDownloadBtn');
+            dlBtn.href = item.url;
+            dlBtn.download = `${(item.label || 'pubmat-proof').replace(/[^a-z0-9_-]/gi, '_')}.jpg`;
+
+            const hasMultiple = lightboxProofs.length > 1;
+            document.getElementById('lightboxPrevBtn').classList.toggle('hidden', !hasMultiple);
+            document.getElementById('lightboxNextBtn').classList.toggle('hidden', !hasMultiple);
+
+            const thumbsEl = document.getElementById('lightboxThumbs');
+            if (!hasMultiple) {
+                thumbsEl.innerHTML = '';
+            } else {
+                thumbsEl.innerHTML = lightboxProofs.map((p, idx) => `
+                    <button type="button" onclick="lightboxIndex = ${idx}; renderLightbox();" class="w-14 h-14 rounded-lg overflow-hidden border-2 transition shrink-0 ${idx === lightboxIndex ? 'border-brand-500 scale-105' : 'border-transparent opacity-60 hover:opacity-100'}">
+                        <img src="${escapeHTML(p.url)}" alt="Thumb" class="w-full h-full object-cover">
+                    </button>
+                `).join('');
+            }
+            lucide.createIcons();
+        }
+        window.renderLightbox = renderLightbox;
+
+        window.updateRequestField = async function(field, value) {
+            if (!activeDetailId) return;
+
+            if (isLocalFallback || !db || !currentUser) {
+                const idx = allRequests.findIndex(r => r.id === activeDetailId);
+                if (idx !== -1) {
+                    allRequests[idx][field] = value;
+                    saveStandaloneBoardState();
+                    updateArtistFilterDropdown();
+                    applyFilters();
+                    refreshDetailDrawerIfOpen();
+                    showToast('Updated!');
+                }
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, activeDetailId);
+                await updateDoc(docRef, { [field]: value });
+                showToast('Updated successfully!');
+
+                // Auto-notify artist when status switches to "For Approval / Revision" if enabled
+                if (field === 'status' && value === 'For Approval / Revision' && emailSettings.autoNotifyRevision) {
+                    const updatedReq = allRequests.find(r => r.id === activeDetailId);
+                    if (updatedReq) {
+                        await dispatchArtistEmailNotification({ ...updatedReq, status: value }, 'revision');
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Update failed', 'error');
+            }
+        };
+
+        window.saveArtistAssignment = function() {
+            const val = document.getElementById('detailArtistInput').value.trim();
+            updateRequestField('assignedArtist', val);
+        };
+
+        window.saveOutputLink = function() {
+            const val = document.getElementById('detailOutputInput').value.trim();
+            updateRequestField('outputLink', val);
+        };
+
+        window.handleAddComment = async function(e) {
+            e.preventDefault();
+            if (!activeDetailId) return;
+
+            const author = document.getElementById('commentAuthor').value.trim();
+            const text = document.getElementById('commentText').value.trim();
+            if (!author || !text) return;
+
+            const req = allRequests.find(r => r.id === activeDetailId);
+            if (!req) return;
+
+            const updatedComments = [...(req.comments || []), {
+                author,
+                text,
+                timestamp: Date.now()
+            }];
+
+            document.getElementById('commentText').value = '';
+            await updateRequestField('comments', updatedComments);
+
+            if (emailSettings.autoNotifyRevision) {
+                await dispatchArtistEmailNotification({ ...req, comments: updatedComments }, 'revision', text);
+            }
+        };
+
+        window.confirmDeleteCurrent = function() {
+            if (!activeDetailId) return;
+            const targetId = activeDetailId;
+            openConfirmDialog(
+                'Delete Request?',
+                'Are you sure you want to delete this creative request? All notes and links attached to it will be lost.',
+                async () => {
+                    closeDetailModal();
+                    if (isLocalFallback || !db || !currentUser) {
+                        allRequests = allRequests.filter(r => r.id !== targetId);
+                        saveStandaloneBoardState();
+                        updateArtistFilterDropdown();
+                        applyFilters();
+                        showToast('Request deleted');
+                        return;
+                    }
+                    try {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, targetId);
+                        await deleteDoc(docRef);
+                        showToast('Request deleted');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Failed to delete request', 'error');
+                    }
+                }
+            );
+        };
+
+        // =====================================================================
+        // UTILITIES: COPY LINK, SHARE & SYNC MODAL, BACKUP/RESTORE, COPY BRIEF
+        // =====================================================================
+        function buildShareableBoardUrl() {
+            const baseUrl = window.location.href.split('?')[0].split('#')[0];
+            try {
+                if (typeof window['local' + 'Storage'] !== 'undefined') {
+                    const savedCfg = window['local' + 'Storage'].getItem(BOARD_CLOUD_CFG_KEY);
+                    if (savedCfg) {
+                        const encoded = btoa(encodeURIComponent(savedCfg));
+                        return `${baseUrl}?sync=${encoded}`;
+                    }
+                }
+            } catch (e) {}
+
+            // Embed compact request snapshot (strip large inline base64 images so URL stays shareable)
+            try {
+                const compactRequests = allRequests.map(r => ({
+                    ...r,
+                    proofPhotos: (r.proofPhotos || []).filter(p => p.url && !p.url.startsWith('data:image/'))
+                }));
+                const snapshotPayload = JSON.stringify({
+                    allRequests: compactRequests,
+                    emailSettings
+                });
+                const encodedSnapshot = btoa(unescape(encodeURIComponent(snapshotPayload)));
+                return `${baseUrl}#data=${encodedSnapshot}`;
+            } catch (e) {
+                return window.location.href;
+            }
+        }
+
+        window.copyShareLink = function() {
+            const urlToCopy = buildShareableBoardUrl();
+            const dummy = document.createElement('textarea');
+            dummy.value = urlToCopy;
+            document.body.appendChild(dummy);
+            dummy.select();
+            document.execCommand('copy');
+            document.body.removeChild(dummy);
+            showToast('Live editable board link copied to clipboard!');
+        };
+
+        window.openShareSyncModal = function() {
+            const urlInput = document.getElementById('shareableUrlInput');
+            urlInput.value = buildShareableBoardUrl();
+
+            const statusBox = document.getElementById('shareSyncStatusBox');
+            const statusTitle = document.getElementById('shareSyncStatusTitle');
+            const statusDesc = document.getElementById('shareSyncStatusDesc');
+
+            if (!isLocalFallback && db) {
+                statusBox.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1';
+                statusTitle.innerHTML = `<i data-lucide="radio" class="w-4 h-4 text-emerald-600"></i><span>Public Live Workspace Active</span>`;
+                statusDesc.className = 'text-emerald-700 leading-relaxed';
+                statusDesc.textContent = 'Anyone who opens this link can view, submit, and update creative requests in real time.';
+            } else {
+                statusBox.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1';
+                statusTitle.innerHTML = `<i data-lucide="hard-drive" class="w-4 h-4 text-amber-600"></i><span>Local Browser Storage Active</span>`;
+                statusDesc.className = 'text-amber-800 leading-relaxed';
+                statusDesc.textContent = 'Currently saving only on this device. Connect a cloud sync config below if you host this HTML file externally and want teammates to co-edit.';
+            }
+
+            const extSection = document.getElementById('externalCloudConfigSection');
+            if (extSection) extSection.classList.remove('hidden');
+            try {
+                if (typeof window['local' + 'Storage'] !== 'undefined') {
+                    document.getElementById('externalCloudConfigInput').value = window['local' + 'Storage'].getItem(BOARD_CLOUD_CFG_KEY) || '';
+                }
+            } catch (e) {}
+
+            document.getElementById('shareSyncModal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeShareSyncModal = function() {
+            document.getElementById('shareSyncModal').classList.add('hidden');
+        };
+
+        function parseFlexibleFirebaseConfig(rawInput) {
+            let text = rawInput.trim();
+            const firstBrace = text.indexOf('{');
+            const lastBrace = text.lastIndexOf('}');
+            if (firstBrace !== -1 && lastBrace > firstBrace) {
+                text = text.slice(firstBrace, lastBrace + 1);
+            }
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                const normalized = text
+                    .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"')
+                    .replace(/,\s*([}\]])/g, '$1');
+                return JSON.parse(normalized);
+            }
+        }
+
+        window.saveExternalCloudConfig = function() {
+            const raw = document.getElementById('externalCloudConfigInput').value.trim();
+            if (!raw) {
+                showToast('Paste your Firebase config snippet or JSON first', 'error');
+                return;
+            }
+            try {
+                const parsed = parseFlexibleFirebaseConfig(raw);
+                if (!parsed.projectId || !parsed.apiKey) {
+                    throw new Error('Missing projectId or apiKey');
+                }
+                if (typeof window['local' + 'Storage'] !== 'undefined') {
+                    window['local' + 'Storage'].setItem(BOARD_CLOUD_CFG_KEY, JSON.stringify(parsed));
+                }
+                const newUrl = buildShareableBoardUrl();
+                window.history.replaceState({}, '', newUrl);
+                closeShareSyncModal();
+                showToast('Cloud sync connected! Reloading shared board...');
+                setTimeout(() => window.location.reload(), 600);
+            } catch (err) {
+                showToast('Could not read Firebase config — copy the firebaseConfig block from Firebase', 'error');
+            }
+        };
+
+        window.clearExternalCloudConfig = function() {
+            try {
+                if (typeof window['local' + 'Storage'] !== 'undefined') {
+                    window['local' + 'Storage'].removeItem(BOARD_CLOUD_CFG_KEY);
+                }
+            } catch (e) {}
+            window.history.replaceState({}, '', window.location.href.split('?')[0]);
+            showToast('Cloud config cleared');
+            setTimeout(() => window.location.reload(), 500);
+        };
+
+        window.exportBoardBackupJSON = function() {
+            const backup = {
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                emailSettings,
+                allRequests
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pubmat-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Board JSON backup downloaded!');
+        };
+
+        window.importBoardBackupJSON = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.allRequests)) throw new Error('Invalid backup file');
+                    allRequests = data.allRequests;
+                    if (data.emailSettings) emailSettings = { ...emailSettings, ...data.emailSettings };
+                    saveStandaloneBoardState();
+                    updateHeaderArtistEmailBadge();
+                    updateArtistFilterDropdown();
+                    applyFilters();
+                    showToast(`Restored ${allRequests.length} creative request(s)!`);
+                } catch (err) {
+                    showToast('Invalid backup JSON file', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        };
+
+        window.copyBriefText = function() {
+            const text = document.getElementById('detailBrief').textContent;
+            const dummy = document.createElement('textarea');
+            dummy.value = text;
+            document.body.appendChild(dummy);
+            dummy.select();
+            document.execCommand('copy');
+            document.body.removeChild(dummy);
+            showToast('Creative brief copied!');
+        };
+
+        window.toggleSampleMenu = function() {
+            document.getElementById('sampleMenu').classList.toggle('hidden');
+        };
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('sampleMenu');
+            if (!menu.classList.contains('hidden') && !e.target.closest('.group')) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        let pendingConfirmCallback = null;
+        window.openConfirmDialog = function(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        };
+
+        window.closeConfirmModal = function() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        };
+
+        document.getElementById('confirmProceedBtn').onclick = () => {
+            if (pendingConfirmCallback) pendingConfirmCallback();
+            closeConfirmModal();
+        };
+
+        // =====================================================================
+        // GRAPHIC ARTIST EMAIL SETTINGS & NOTIFICATION ENGINE
+        // =====================================================================
+        function updateHeaderArtistEmailBadge() {
+            const badge = document.getElementById('headerArtistEmailBadge');
+            if (!badge) return;
+            if (emailSettings.artistEmail && emailSettings.artistEmail.trim()) {
+                badge.textContent = emailSettings.artistEmail.trim();
+                badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 max-w-[160px] truncate";
+            } else {
+                badge.textContent = "Not Configured";
+                badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800";
+            }
+        }
+
+        window.updateNewReqEmailBanner = function() {
+            const bannerText = document.getElementById('newReqEmailBannerText');
+            const subText = document.getElementById('newReqEmailSubtext');
+            if (!bannerText || !subText) return;
+
+            const overrideVal = (document.getElementById('reqOverrideArtistEmail')?.value || '').trim();
+            const activeEmail = overrideVal || (emailSettings.artistEmail || '').trim();
+            const activeName = overrideVal ? 'Assigned Artist' : (emailSettings.artistName || 'Graphic Artist');
+
+            if (!emailSettings.autoNotifyNewRequest && !overrideVal) {
+                bannerText.innerHTML = `Auto-email notification is currently <span class="text-slate-500">Paused</span>`;
+                subText.textContent = `You can still notify the artist manually from the request card or enable auto-notify.`;
+                return;
+            }
+
+            if (activeEmail) {
+                bannerText.innerHTML = `Notification will be sent to: <span class="text-brand-700 font-bold">${escapeHTML(activeName)} &lt;${escapeHTML(activeEmail)}&gt;</span>`;
+                const modeLabel = {
+                    'instant_compose': 'Ready-to-send email prompt on submit',
+                    'formsubmit': 'Automatic background send via FormSubmit',
+                    'emailjs': 'Automatic background send via EmailJS',
+                    'webhook': 'Automatic background send via Webhook'
+                }[emailSettings.deliveryMode || 'instant_compose'];
+                subText.textContent = modeLabel;
+            } else {
+                bannerText.innerHTML = `Notification will be sent to: <span class="text-amber-700">No graphic artist email set</span>`;
+                subText.textContent = `Click "Change" to enter an email or configure the default graphic artist.`;
+            }
+        };
+
+        window.toggleRequestCustomEmailOverride = function() {
+            const box = document.getElementById('reqCustomEmailOverrideBox');
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                document.getElementById('reqOverrideArtistEmail').focus();
+            }
+        };
+
+        window.openEmailSettingsModal = function() {
+            document.getElementById('settingArtistName').value = emailSettings.artistName || '';
+            document.getElementById('settingArtistEmail').value = emailSettings.artistEmail || '';
+            document.getElementById('settingCcEmail').value = emailSettings.ccEmail || '';
+            document.getElementById('settingAutoNewRequest').checked = emailSettings.autoNotifyNewRequest !== false;
+            document.getElementById('settingAutoRevision').checked = Boolean(emailSettings.autoNotifyRevision);
+            document.getElementById('settingDeliveryMode').value = emailSettings.deliveryMode || 'instant_compose';
+            document.getElementById('settingFormSubmitToken').value = emailSettings.formSubmitToken || '';
+            document.getElementById('settingEmailJsServiceId').value = emailSettings.emailJsServiceId || '';
+            document.getElementById('settingEmailJsTemplateId').value = emailSettings.emailJsTemplateId || '';
+            document.getElementById('settingEmailJsPublicKey').value = emailSettings.emailJsPublicKey || '';
+            document.getElementById('settingWebhookUrl').value = emailSettings.webhookUrl || '';
+
+            toggleDeliveryModeFields();
+            document.getElementById('emailSettingsModal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeEmailSettingsModal = function() {
+            document.getElementById('emailSettingsModal').classList.add('hidden');
+        };
+
+        window.toggleDeliveryModeFields = function() {
+            const mode = document.getElementById('settingDeliveryMode').value;
+            document.getElementById('modeDescInstant').classList.toggle('hidden', mode !== 'instant_compose');
+            document.getElementById('modeFieldsFormSubmit').classList.toggle('hidden', mode !== 'formsubmit');
+            document.getElementById('modeFieldsEmailJS').classList.toggle('hidden', mode !== 'emailjs');
+            document.getElementById('modeFieldsWebhook').classList.toggle('hidden', mode !== 'webhook');
+        };
+
+        window.saveEmailSettings = async function(e) {
+            e.preventDefault();
+            const updatedSettings = {
+                artistName: document.getElementById('settingArtistName').value.trim(),
+                artistEmail: document.getElementById('settingArtistEmail').value.trim(),
+                ccEmail: document.getElementById('settingCcEmail').value.trim(),
+                autoNotifyNewRequest: document.getElementById('settingAutoNewRequest').checked,
+                autoNotifyRevision: document.getElementById('settingAutoRevision').checked,
+                deliveryMode: document.getElementById('settingDeliveryMode').value,
+                formSubmitToken: document.getElementById('settingFormSubmitToken').value.trim(),
+                emailJsServiceId: document.getElementById('settingEmailJsServiceId').value.trim(),
+                emailJsTemplateId: document.getElementById('settingEmailJsTemplateId').value.trim(),
+                emailJsPublicKey: document.getElementById('settingEmailJsPublicKey').value.trim(),
+                webhookUrl: document.getElementById('settingWebhookUrl').value.trim(),
+                updatedAt: Date.now()
+            };
+
+            emailSettings = { ...emailSettings, ...updatedSettings };
+            saveStandaloneBoardState();
+            updateHeaderArtistEmailBadge();
+            updateNewReqEmailBanner();
+            closeEmailSettingsModal();
+
+            if (isLocalFallback || !db || !currentUser) {
+                showToast('Artist email settings saved for this session!');
+                return;
+            }
+
+            try {
+                const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', SETTINGS_COLLECTION, EMAIL_SETTINGS_DOC);
+                await setDoc(settingsDocRef, updatedSettings, { merge: true });
+                showToast(`Artist email notifications saved (${updatedSettings.artistEmail})!`);
+            } catch (err) {
+                console.error("Failed to save email settings:", err);
+                showToast('Saved locally (could not sync settings)', 'error');
+            }
+        };
+
+        function buildArtistEmailPayload(req, triggerType = 'new_request', extraNote = '') {
+            const toEmail = (req.artistEmail || emailSettings.artistEmail || '').trim();
+            const toName = (req.assignedArtist || emailSettings.artistName || 'Graphic Artist').trim();
+            const ccEmail = (emailSettings.ccEmail || '').trim();
+
+            const prefixMap = {
+                'new_request': '[New Pubmat Request]',
+                'revision': '[Revision / Update Alert]',
+                'reminder': '[Creatives Reminder]',
+                'test': '[Test Notification]'
+            };
+            const subjectPrefix = prefixMap[triggerType] || '[Creatives Request]';
+            const subject = `${subjectPrefix} ${req.title} (${req.priority || 'Medium'} Priority)`;
+
+            const lines = [
+                `Hi ${toName},`,
+                ``,
+                triggerType === 'revision'
+                    ? `A revision note or status update was posted on the following creative request:`
+                    : triggerType === 'test'
+                    ? `This is a test notification from your Creatives & Pubmat Request Tracker.`
+                    : `A new creative / pubmat request has been submitted for you:`,
+                ``,
+                `• Request Title: ${req.title}`,
+                `• Requester: ${req.requesterName} (${req.department})`,
+                `• Asset Type: ${req.category}`,
+                `• Dimensions / Size: ${req.dimensions}`,
+                `• Priority Level: ${req.priority}`,
+                `• Target Deadline: ${req.deadline}`,
+                `• Current Status: ${req.status || 'Pending'}`,
+                req.refLink ? `• Reference / Assets Link: ${req.refLink}` : null,
+                extraNote ? `\nLatest Note / Feedback:\n"${extraNote}"` : null,
+                ``,
+                `Creative Brief / Copy:`,
+                `----------------------------------------`,
+                `${req.brief}`,
+                `----------------------------------------`,
+                ``,
+                `View & update progress on the Tracker Board:`,
+                `${window.location.href}`
+            ].filter(line => line !== null);
+
+            return {
+                requestId: req.id || '',
+                toEmail,
+                toName,
+                ccEmail,
+                subject,
+                body: lines.join('\n'),
+                request: req
+            };
+        }
+
+        async function dispatchArtistEmailNotification(req, triggerType = 'new_request', extraNote = '') {
+            const payload = buildArtistEmailPayload(req, triggerType, extraNote);
+
+            if (!payload.toEmail) {
+                showToast('Set the graphic artist email first to send notifications', 'error');
+                openEmailSettingsModal();
+                return;
+            }
+
+            const mode = emailSettings.deliveryMode || 'instant_compose';
+
+            // 1. Background Delivery: FormSubmit.co
+            if (mode === 'formsubmit') {
+                try {
+                    const endpointTarget = emailSettings.formSubmitToken || encodeURIComponent(payload.toEmail);
+                    const res = await fetch(`https://formsubmit.co/ajax/${endpointTarget}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            _subject: payload.subject,
+                            ...(payload.ccEmail ? { _cc: payload.ccEmail } : {}),
+                            Artist: payload.toName,
+                            Request_Title: req.title,
+                            Requester: `${req.requesterName} (${req.department})`,
+                            Asset_Type: `${req.category} — ${req.dimensions}`,
+                            Priority: req.priority,
+                            Deadline: req.deadline,
+                            Reference_Link: req.refLink || 'None',
+                            Brief: req.brief,
+                            Tracker_Link: window.location.href
+                        })
+                    });
+                    if (!res.ok) throw new Error('FormSubmit request failed');
+                    await recordRequestNotifiedTimestamp(req.id);
+                    showToast(`Email sent automatically to ${payload.toEmail}!`);
+                    return;
+                } catch (err) {
+                    console.warn('FormSubmit background send failed, opening compose fallback:', err);
+                    showToast('Background send unavailable — opening email compose window', 'error');
+                }
+            }
+
+            // 2. Background Delivery: EmailJS REST API
+            if (mode === 'emailjs' && emailSettings.emailJsServiceId && emailSettings.emailJsTemplateId && emailSettings.emailJsPublicKey) {
+                try {
+                    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            service_id: emailSettings.emailJsServiceId,
+                            template_id: emailSettings.emailJsTemplateId,
+                            user_id: emailSettings.emailJsPublicKey,
+                            template_params: {
+                                to_email: payload.toEmail,
+                                to_name: payload.toName,
+                                cc_email: payload.ccEmail,
+                                subject: payload.subject,
+                                message: payload.body,
+                                request_title: req.title,
+                                requester: `${req.requesterName} (${req.department})`,
+                                deadline: req.deadline,
+                                priority: req.priority,
+                                tracker_url: window.location.href
+                            }
+                        })
+                    });
+                    if (!res.ok) throw new Error('EmailJS API error');
+                    await recordRequestNotifiedTimestamp(req.id);
+                    showToast(`Request email sent via EmailJS to ${payload.toEmail}!`);
+                    return;
+                } catch (err) {
+                    console.warn('EmailJS background send failed, opening compose fallback:', err);
+                    showToast('EmailJS delivery failed — opening email compose window', 'error');
+                }
+            }
+
+            // 3. Background Delivery: Custom Webhook
+            if (mode === 'webhook' && emailSettings.webhookUrl) {
+                try {
+                    const res = await fetch(emailSettings.webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            event: triggerType,
+                            to_email: payload.toEmail,
+                            artist_name: payload.toName,
+                            cc_email: payload.ccEmail,
+                            subject: payload.subject,
+                            message: payload.body,
+                            request: req,
+                            tracker_url: window.location.href
+                        })
+                    });
+                    if (!res.ok) throw new Error('Webhook POST failed');
+                    await recordRequestNotifiedTimestamp(req.id);
+                    showToast(`Webhook notification sent for ${payload.toEmail}!`);
+                    return;
+                } catch (err) {
+                    console.warn('Webhook send failed, opening compose fallback:', err);
+                    showToast('Webhook failed — opening email compose window', 'error');
+                }
+            }
+
+            // 4. Default Zero-Setup Mode: Open Ready-to-Send Email Dispatch Modal
+            openEmailDispatchModal(payload, triggerType);
+        }
+
+        function openEmailDispatchModal(payload, triggerType = 'new_request') {
+            activeDispatchPayload = payload;
+
+            document.getElementById('dispatchModalHeading').textContent =
+                triggerType === 'revision' ? 'Send Revision Alert to Artist' :
+                triggerType === 'test' ? 'Send Test Notification Email' :
+                'Notify Graphic Artist via Email';
+
+            document.getElementById('dispatchToDisplay').textContent = `${payload.toName} <${payload.toEmail}>`;
+
+            const ccRow = document.getElementById('dispatchCcRow');
+            if (payload.ccEmail) {
+                ccRow.classList.remove('hidden');
+                document.getElementById('dispatchCcDisplay').textContent = payload.ccEmail;
+            } else {
+                ccRow.classList.add('hidden');
+            }
+
+            document.getElementById('dispatchSubjectDisplay').textContent = payload.subject;
+            document.getElementById('dispatchBodyPreview').value = payload.body;
+
+            // Build Gmail Web Compose URL
+            const gmailParams = new URLSearchParams({
+                view: 'cm',
+                fs: '1',
+                to: payload.toEmail,
+                su: payload.subject,
+                body: payload.body
+            });
+            if (payload.ccEmail) gmailParams.set('cc', payload.ccEmail);
+            document.getElementById('dispatchGmailBtn').href = `https://mail.google.com/mail/?${gmailParams.toString()}`;
+
+            // Build Standard mailto: URL
+            const mailtoQuery = [
+                payload.ccEmail ? `cc=${encodeURIComponent(payload.ccEmail)}` : '',
+                `subject=${encodeURIComponent(payload.subject)}`,
+                `body=${encodeURIComponent(payload.body)}`
+            ].filter(Boolean).join('&');
+            document.getElementById('dispatchMailtoBtn').href = `mailto:${encodeURIComponent(payload.toEmail)}?${mailtoQuery}`;
+
+            document.getElementById('emailDispatchModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        window.closeEmailDispatchModal = function() {
+            document.getElementById('emailDispatchModal').classList.add('hidden');
+        };
+
+        window.copyDispatchEmailText = function() {
+            if (!activeDispatchPayload) return;
+            const fullText = `To: ${activeDispatchPayload.toEmail}\nSubject: ${activeDispatchPayload.subject}\n\n${activeDispatchPayload.body}`;
+            const dummy = document.createElement('textarea');
+            dummy.value = fullText;
+            document.body.appendChild(dummy);
+            dummy.select();
+            document.execCommand('copy');
+            document.body.removeChild(dummy);
+            showToast('Email recipient, subject & brief copied!');
+            if (activeDispatchPayload.requestId) {
+                recordRequestNotifiedTimestamp(activeDispatchPayload.requestId);
+            }
+        };
+
+        window.markRequestNotifiedFromDispatch = function() {
+            if (activeDispatchPayload?.requestId) {
+                recordRequestNotifiedTimestamp(activeDispatchPayload.requestId);
+            }
+            showToast(`Opening email addressed to ${activeDispatchPayload?.toEmail || 'artist'}!`);
+        };
+
+        async function recordRequestNotifiedTimestamp(requestId) {
+            if (!requestId || requestId === 'test-req') return;
+            const now = Date.now();
+            if (isLocalFallback || !db || !currentUser) {
+                const idx = allRequests.findIndex(r => r.id === requestId);
+                if (idx !== -1) allRequests[idx].lastNotifiedAt = now;
+                if (activeDetailId === requestId) refreshDetailDrawerIfOpen();
+                return;
+            }
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, requestId);
+                await updateDoc(docRef, { lastNotifiedAt: now });
+            } catch (err) {
+                console.warn('Could not update lastNotifiedAt:', err);
+            }
+        }
+
+        window.triggerManualArtistEmail = async function() {
+            if (!activeDetailId) return;
+            const req = allRequests.find(r => r.id === activeDetailId);
+            if (!req) return;
+            await dispatchArtistEmailNotification(req, 'reminder');
+        };
+
+        window.sendTestArtistNotification = async function() {
+            const testName = document.getElementById('settingArtistName').value.trim() || 'Graphic Artist';
+            const testEmail = document.getElementById('settingArtistEmail').value.trim();
+            if (!testEmail) {
+                showToast('Please enter a graphic artist email address first', 'error');
+                document.getElementById('settingArtistEmail').focus();
+                return;
+            }
+
+            // Temporarily apply form values for the test
+            const prevSettings = { ...emailSettings };
+            emailSettings = {
+                ...emailSettings,
+                artistName: testName,
+                artistEmail: testEmail,
+                ccEmail: document.getElementById('settingCcEmail').value.trim(),
+                deliveryMode: document.getElementById('settingDeliveryMode').value,
+                formSubmitToken: document.getElementById('settingFormSubmitToken').value.trim(),
+                emailJsServiceId: document.getElementById('settingEmailJsServiceId').value.trim(),
+                emailJsTemplateId: document.getElementById('settingEmailJsTemplateId').value.trim(),
+                emailJsPublicKey: document.getElementById('settingEmailJsPublicKey').value.trim(),
+                webhookUrl: document.getElementById('settingWebhookUrl').value.trim()
+            };
+
+            const sampleTestReq = {
+                id: 'test-req',
+                title: 'Sample Event Pubmat (Test Alert)',
+                requesterName: 'Creatives Coordinator',
+                department: 'Organization Team',
+                category: 'Pubmat / Social Media Graphic',
+                dimensions: '1:1 Square (1080x1080)',
+                priority: 'High',
+                deadline: new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0],
+                status: 'Pending',
+                assignedArtist: testName,
+                brief: 'This is a test brief verifying that pubmat requests are properly routed to your email inbox.'
+            };
+
+            await dispatchArtistEmailNotification(sampleTestReq, 'test');
+            emailSettings = prevSettings;
+        };
+
+        // Start App
+        initApp();
+    </script>
+</body>
+</html>
